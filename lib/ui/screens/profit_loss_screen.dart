@@ -355,8 +355,7 @@ class _ProfitLossScreenState extends State<ProfitLossScreen> {
                 child: StyledTextField(
                   label: '1 maund = how many kg',
                   isNumber: true,
-                  controller: TextEditingController(
-                      text: maundFactor.toStringAsFixed(4)),
+                  initialValue: maundFactor.toStringAsFixed(4),
                   onChanged: (v) => setState(
                       () => maundFactor = double.tryParse(v) ?? 37.3242),
                 ),
@@ -399,7 +398,7 @@ class _ProfitLossScreenState extends State<ProfitLossScreen> {
                   double comberNoil =
                       (c.cdYield - c.cmYield) * (c.percentage / 100);
 
-                  return DataRow(cells: [
+                  return DataRow(key: ObjectKey(c), cells: [
                     DataCell(TextFormField(
                       initialValue: c.name,
                       onChanged: (v) => setState(() => c.name = v),
@@ -516,8 +515,7 @@ class _ProfitLossScreenState extends State<ProfitLossScreen> {
                   child: StyledTextField(
                 label: 'Noil price /kg',
                 isNumber: true,
-                controller:
-                    TextEditingController(text: noilPriceKg.toStringAsFixed(2)),
+                initialValue: noilPriceKg.toStringAsFixed(2),
                 onChanged: (v) =>
                     setState(() => noilPriceKg = double.tryParse(v) ?? 0),
               )),
@@ -526,7 +524,7 @@ class _ProfitLossScreenState extends State<ProfitLossScreen> {
                   child: StyledTextField(
                 label: 'Working days per month',
                 isNumber: true,
-                controller: TextEditingController(text: workingDays.toString()),
+                initialValue: workingDays.toString(),
                 onChanged: (v) =>
                     setState(() => workingDays = int.tryParse(v) ?? 26),
               )),
@@ -535,8 +533,7 @@ class _ProfitLossScreenState extends State<ProfitLossScreen> {
                   child: StyledTextField(
                 label: 'Export packing rate /lb',
                 isNumber: true,
-                controller: TextEditingController(
-                    text: exportPackingRateLb.toStringAsFixed(2)),
+                initialValue: exportPackingRateLb.toStringAsFixed(2),
                 onChanged: (v) => setState(
                     () => exportPackingRateLb = double.tryParse(v) ?? 0),
               )),
@@ -545,8 +542,7 @@ class _ProfitLossScreenState extends State<ProfitLossScreen> {
                   child: StyledTextField(
                 label: 'Local packing rate /lb',
                 isNumber: true,
-                controller: TextEditingController(
-                    text: localPackingRateLb.toStringAsFixed(2)),
+                initialValue: localPackingRateLb.toStringAsFixed(2),
                 onChanged: (v) => setState(
                     () => localPackingRateLb = double.tryParse(v) ?? 0),
               )),
@@ -609,8 +605,7 @@ class _ProfitLossScreenState extends State<ProfitLossScreen> {
                   child: StyledTextField(
                 label: 'Shifts per day',
                 isNumber: true,
-                controller:
-                    TextEditingController(text: shiftsPerDay.toString()),
+                initialValue: shiftsPerDay.toString(),
                 onChanged: (v) =>
                     setState(() => shiftsPerDay = int.tryParse(v) ?? 3),
               )),
@@ -619,8 +614,7 @@ class _ProfitLossScreenState extends State<ProfitLossScreen> {
                   child: StyledTextField(
                 label: 'Spindle cost /spindle/shift',
                 isNumber: true,
-                controller: TextEditingController(
-                    text: spindleCostPerShift.toStringAsFixed(2)),
+                initialValue: spindleCostPerShift.toStringAsFixed(2),
                 onChanged: (v) => setState(
                     () => spindleCostPerShift = double.tryParse(v) ?? 15.5),
               )),
@@ -653,7 +647,7 @@ class _ProfitLossScreenState extends State<ProfitLossScreen> {
                     spindleCostPerShift * totalSpindles * shiftsPerDay;
                 double makingLb = lbsDay > 0 ? makingCostDay / lbsDay : 0;
 
-                return DataRow(cells: [
+                return DataRow(key: ObjectKey(c), cells: [
                   DataCell(TextFormField(
                     initialValue: c.count,
                     onChanged: (v) => setState(() => c.count = v),
@@ -784,7 +778,7 @@ class _ProfitLossScreenState extends State<ProfitLossScreen> {
                 double diffTotal = diffLb * lbsDay;
                 totalDiffTotal += diffTotal;
 
-                return DataRow(cells: [
+                return DataRow(key: ObjectKey(c), cells: [
                   DataCell(Text(c.count)),
                   DataCell(Text(c.channel)),
                   DataCell(Text(lbsDay.toStringAsFixed(2))),

@@ -135,7 +135,7 @@ def build_pdf(filename="Spin_Logic_User_Guide.pdf"):
     
     # Title & Header
     story.append(Paragraph("Spin Logic — Comprehensive User & Installation Manual", title_style))
-    story.append(Paragraph("Plan, Balance, and Cost Cotton Spinning Operations (Blow Room to Winding)", subtitle_style))
+    story.append(Paragraph("Plan and Cost Cotton Spinning Operations (Blow Room to Winding)", subtitle_style))
     story.append(HRFlowable(width="100%", thickness=2, color=amber_color, spaceAfter=14))
     
     # Executive Overview
@@ -143,8 +143,8 @@ def build_pdf(filename="Spin_Logic_User_Guide.pdf"):
     story.append(Paragraph(
         "<b>Spin Logic</b> is an industrial-grade, offline-first calculation and planning suite engineered "
         "specifically for cotton spinning mills. Built as a unified Flutter codebase, it provides real-time "
-        "production calculations, raw material blend feasibility, ring frame doff timing, complete departmental "
-        "balance, and full mill financial accounting from blow room to autoconer winding.",
+        "production calculations, raw material blend feasibility, ring frame doff timing, "
+        "and full mill financial accounting from blow room to autoconer winding.",
         body_style
     ))
     story.append(Paragraph(
@@ -154,7 +154,7 @@ def build_pdf(filename="Spin_Logic_User_Guide.pdf"):
     story.append(Paragraph("• <b>Dual Target Platform:</b> Runs natively as an Android App (APK/AAB) and as a zero-latency responsive Web Application.", bullet_style))
     story.append(Paragraph("• <b>100% Offline Capable:</b> Calculations, unit conversions, and session data operate completely without internet connectivity.", bullet_style))
     story.append(Paragraph("• <b>Live Calculation Engine:</b> Outputs update continuously as values are typed — no recalculate buttons required.", bullet_style))
-    story.append(Paragraph("• <b>Enterprise Top Bar:</b> Standardized actions on all module pages: <i>Back to Home</i>, <i>Save data</i>, <i>Print</i>, and <i>Save PDF</i>.", bullet_style))
+    story.append(Paragraph("• <b>Enterprise Top Bar:</b> Standardized actions on all module pages: <i>Back to Home</i>, <i>Print</i>, and <i>Save PDF</i>.", bullet_style))
     story.append(Spacer(1, 10))
 
     # Modules Breakdown
@@ -221,19 +221,6 @@ def build_pdf(filename="Spin_Logic_User_Guide.pdf"):
              "<b>Auto vs. Manual Modes:</b> Auto mode linearly interpolates spindle speed, TPI, bobbin weight, and roving package weight from 20s to 80.2s reference tables.",
              "<b>Ring Doff Timing:</b> Calculates runtime per doff change and total doff cycles per 24-hour day.",
              "<b>Roving Logistics:</b> Computes roving packages consumed per frame per day, per shift, and per doff cycle, plus package runtime hours."
-         ]),
-        ("Module 9: New Mills Plan",
-         "End-to-end mill capacity planner from market bag demand to front-line machinery.",
-         [
-             "<b>Department Machine Sizing:</b> Sizes required Blow Room lines, Cards, Breaker drawing, Combers, Lap formers, Finisher drawing, Simplex flyers, Ring frames, and Autoconer spindles.",
-             "<b>Speed Balancing Modes:</b> Toggle between 'Reducing speed (whole machines)' to align actual production to target bags or 'Decimal machines (full speed)'."
-         ]),
-        ("Module 10: Spin Plan (Auto-Balance)",
-         "Departmental machine speed and count allocation balancing engine.",
-         [
-             "<b>Ring-to-Blow Room Flow:</b> Backwards balanced flow with waste allowances across every process stage.",
-             "<b>Fleet Balancing:</b> Evaluates available fleet vs. required fleet and computes required operational run speeds (% of standard rated speed).",
-             "<b>Status Indicators:</b> Live shortfall alerts when department capacity cannot meet production targets."
          ])
     ]
     

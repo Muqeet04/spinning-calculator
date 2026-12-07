@@ -1,6 +1,6 @@
 # MM Spinning Calculator (Spin Logic)
 
-An offline Android app for spinning-mill engineers and managers to plan, balance and cost a mill: yarn count conversions, production targets, doffing schedules, waste and profit/loss, all in one place.
+An offline Android app for spinning-mill engineers and managers to plan and cost a mill: yarn count conversions, production targets, doffing schedules, waste and profit/loss, all in one place.
 
 📱 **Download:** [latest APK release](https://github.com/Muqeet04/spinning-calculator/releases/latest) · 📘 [User guide (PDF)](Spin_Logic_User_Guide.pdf)
 
@@ -10,8 +10,7 @@ An offline Android app for spinning-mill engineers and managers to plan, balance
 - **Ring doff** timing from reference data
 - **Production** and **target feasibility** planning
 - **Blow room waste** tracking
-- **Profit & loss** and **new mill planning**
-- **Spin plan** builder
+- **Profit & loss** costing
 - PDF report export, works fully offline
 
 ## Tech Stack

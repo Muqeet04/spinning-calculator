@@ -163,9 +163,9 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Print'), findsOneWidget);
     expect(find.text('Save PDF'), findsOneWidget);
-    await tester.tap(find.text('Save data'));
+    expect(find.text('Save data'), findsNothing);
+    await tester.tapAt(const Offset(1, 1)); // dismiss the menu
     await tester.pumpAndSettle();
-    expect(find.textContaining('Data saved successfully'), findsOneWidget);
     await tester.tap(find.byTooltip('Back to Menu'));
     await tester.pumpAndSettle();
     expect(find.byType(HomeScreen), findsOneWidget);
@@ -226,6 +226,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
+    expect(find.byTooltip('Actions'), findsNothing);
     const modules = {
       'Production Calculation': ProductionScreen,
       'Count Conversion': CountConversionScreen,
@@ -235,8 +236,6 @@ void main() {
       'Relative Humidity Calculator': HumidityScreen,
       'Target Count Feasibility': TargetFeasibilityScreen,
       'Ring Doff & Roving Consumption': RingDoffScreen,
-      'New Mills Plan': NewMillsPlanScreen,
-      'Spin Plan (auto-balance)': SpinPlanScreen,
     };
     for (final module in modules.entries) {
       await tester.ensureVisible(find.text(module.key));

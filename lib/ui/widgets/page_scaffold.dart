@@ -118,28 +118,24 @@ class PageScaffold extends StatelessWidget {
                   ),
                 ),
               ),
-              PopupMenuButton<String>(
-                tooltip: 'Actions',
-                style: IconButton.styleFrom(minimumSize: const Size(48, 48)),
-                icon: const Icon(Icons.more_vert, color: Colors.white),
-                onSelected: (action) {
-                  switch (action) {
-                    case 'data':
-                      _handleSaveData(context);
-                    case 'print':
-                      _handlePrint(context);
-                    case 'pdf':
-                      _handleSavePdf(context);
-                  }
-                },
-                itemBuilder: (context) => [
-                  const PopupMenuItem(value: 'data', child: Text('Save data')),
-                  if (onGeneratePdfReport != null) ...[
-                    const PopupMenuItem(value: 'print', child: Text('Print')),
-                    const PopupMenuItem(value: 'pdf', child: Text('Save PDF')),
+              if (onGeneratePdfReport != null)
+                PopupMenuButton<String>(
+                  tooltip: 'Actions',
+                  style: IconButton.styleFrom(minimumSize: const Size(48, 48)),
+                  icon: const Icon(Icons.more_vert, color: Colors.white),
+                  onSelected: (action) {
+                    switch (action) {
+                      case 'print':
+                        _handlePrint(context);
+                      case 'pdf':
+                        _handleSavePdf(context);
+                    }
+                  },
+                  itemBuilder: (context) => const [
+                    PopupMenuItem(value: 'print', child: Text('Print')),
+                    PopupMenuItem(value: 'pdf', child: Text('Save PDF')),
                   ],
-                ],
-              ),
+                ),
             ],
           ),
         ),
@@ -209,15 +205,7 @@ class PageScaffold extends StatelessWidget {
                   const SizedBox.shrink(),
                 Row(
                   children: [
-                    _buildActionButton(
-                      label: 'Save data',
-                      bg: SpinColors.emerald,
-                      text: Colors.white,
-                      icon: Icons.save_outlined,
-                      onTap: () => _handleSaveData(context),
-                    ),
                     if (onGeneratePdfReport != null) ...[
-                      const SizedBox(width: 8),
                       _buildActionButton(
                         label: 'Print',
                         bg: Colors.transparent,
@@ -366,32 +354,6 @@ class PageScaffold extends StatelessWidget {
             ),
           ],
         ),
-      ),
-    );
-  }
-
-  void _handleSaveData(BuildContext context) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        backgroundColor: SpinColors.royalNavy,
-        behavior: SnackBarBehavior.floating,
-        content: Row(
-          children: [
-            const Icon(
-              Icons.check_circle_outline,
-              color: SpinColors.emerald,
-              size: 18,
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Text(
-                'Data saved successfully in local storage for "$title".',
-                style: const TextStyle(fontSize: 13, color: Colors.white),
-              ),
-            ),
-          ],
-        ),
-        duration: const Duration(seconds: 3),
       ),
     );
   }

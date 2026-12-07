@@ -58,6 +58,8 @@ class _BlowRoomWasteScreenState extends State<BlowRoomWasteScreen> {
 
   double _cardFeedKg = 920.0;
   double _cardWasteKg = 45.0;
+  // Bumped to make the feed field reload its initialValue.
+  int _cardFeedVersion = 0;
 
   double get _totalBlend1 =>
       _cottonRows.fold(0.0, (sum, row) => sum + row.blend1Percent);
@@ -344,13 +346,12 @@ class _BlowRoomWasteScreenState extends State<BlowRoomWasteScreen> {
                       ..._cottonRows.asMap().entries.map((entry) {
                         int i = entry.key;
                         CottonRow row = entry.value;
-                        return DataRow(cells: [
+                        return DataRow(key: ObjectKey(row), cells: [
                           DataCell(Text(row.name)),
                           DataCell(SizedBox(
                             width: 70,
-                            child: TextField(
-                              controller: TextEditingController(
-                                  text: row.blend1Percent.toString()),
+                            child: TextFormField(
+                              initialValue: row.blend1Percent.toString(),
                               keyboardType: TextInputType.number,
                               onChanged: (val) => setState(() => row
                                   .blend1Percent = double.tryParse(val) ?? 0.0),
@@ -358,9 +359,8 @@ class _BlowRoomWasteScreenState extends State<BlowRoomWasteScreen> {
                           )),
                           DataCell(SizedBox(
                             width: 70,
-                            child: TextField(
-                              controller: TextEditingController(
-                                  text: row.yield1Percent.toString()),
+                            child: TextFormField(
+                              initialValue: row.yield1Percent.toString(),
                               keyboardType: TextInputType.number,
                               onChanged: (val) => setState(() => row
                                   .yield1Percent = double.tryParse(val) ?? 0.0),
@@ -368,9 +368,8 @@ class _BlowRoomWasteScreenState extends State<BlowRoomWasteScreen> {
                           )),
                           DataCell(SizedBox(
                             width: 70,
-                            child: TextField(
-                              controller: TextEditingController(
-                                  text: row.moistPercent.toString()),
+                            child: TextFormField(
+                              initialValue: row.moistPercent.toString(),
                               keyboardType: TextInputType.number,
                               onChanged: (val) => setState(() => row
                                   .moistPercent = double.tryParse(val) ?? 0.0),
@@ -378,9 +377,8 @@ class _BlowRoomWasteScreenState extends State<BlowRoomWasteScreen> {
                           )),
                           DataCell(SizedBox(
                             width: 70,
-                            child: TextField(
-                              controller: TextEditingController(
-                                  text: row.blend2Percent.toString()),
+                            child: TextFormField(
+                              initialValue: row.blend2Percent.toString(),
                               keyboardType: TextInputType.number,
                               onChanged: (val) => setState(() => row
                                   .blend2Percent = double.tryParse(val) ?? 0.0),
@@ -388,9 +386,8 @@ class _BlowRoomWasteScreenState extends State<BlowRoomWasteScreen> {
                           )),
                           DataCell(SizedBox(
                             width: 70,
-                            child: TextField(
-                              controller: TextEditingController(
-                                  text: row.yield2Percent.toString()),
+                            child: TextFormField(
+                              initialValue: row.yield2Percent.toString(),
                               keyboardType: TextInputType.number,
                               onChanged: (val) => setState(() => row
                                   .yield2Percent = double.tryParse(val) ?? 0.0),
@@ -568,6 +565,7 @@ class _BlowRoomWasteScreenState extends State<BlowRoomWasteScreen> {
                   onPressed: () {
                     setState(() {
                       _cardFeedKg = _blowOutputKg;
+                      _cardFeedVersion++;
                     });
                   },
                   icon: const Icon(Icons.arrow_downward),
@@ -581,7 +579,7 @@ class _BlowRoomWasteScreenState extends State<BlowRoomWasteScreen> {
                         child: StyledTextField(
                             label: 'Material fed (kg)',
                             initialValue: _cardFeedKg.toString(),
-                            key: ValueKey('card_feed_$_cardFeedKg'),
+                            key: ValueKey(_cardFeedVersion),
                             onChanged: (val) => setState(() =>
                                 _cardFeedKg = double.tryParse(val) ?? 0.0))),
                     SizedBox(
