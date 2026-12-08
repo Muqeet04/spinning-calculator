@@ -100,19 +100,10 @@ void main() {
     expect(textOf(tester, tableFields().at(1)), '90.0');
   });
 
-  testWidgets('hidden planners are not offered and old links go home',
-      (tester) async {
-    tester.view.devicePixelRatio = 1;
-    tester.view.physicalSize = const Size(1200, 2400);
-    addTearDown(tester.view.reset);
+  testWidgets('an unknown link opens the menu', (tester) async {
     await tester.pumpWidget(MaterialApp.router(routerConfig: router));
-    for (final link in ['/spin-plan', '/new-mills-plan', '/nope']) {
-      router.go(link);
-      await tester.pumpAndSettle();
-      expect(find.text('Count Conversion'), findsOneWidget, reason: link);
-    }
-    expect(find.text('New Mills Plan'), findsNothing);
-    expect(find.text('Spin Plan (auto-balance)'), findsNothing);
-    expect(find.text('Save data'), findsNothing);
+    router.go('/nope');
+    await tester.pumpAndSettle();
+    expect(find.text('Count Conversion'), findsOneWidget);
   });
 }

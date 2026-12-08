@@ -1,484 +1,669 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:pdf/widgets.dart' as pw;
-import '../widgets/page_scaffold.dart';
-import '../widgets/input_card.dart';
-import '../widgets/result_tile.dart';
-import '../widgets/styled_text_field.dart';
-import '../widgets/styled_dropdown.dart';
-import '../widgets/pdf_report_helpers.dart';
 import '../../app/theme.dart';
+import '../../core/calc/department_chain.dart';
+import '../../core/calc/spin_plan.dart';
+import '../../core/saved_inputs.dart';
+import '../widgets/input_card.dart';
+import '../widgets/page_scaffold.dart';
+import '../widgets/pdf_report_helpers.dart';
 import '../widgets/responsive_layout.dart';
+import '../widgets/result_tile.dart';
+import '../widgets/styled_dropdown.dart';
+import '../widgets/styled_text_field.dart';
 
-class SpinPlanScreen extends ConsumerStatefulWidget {
+const _saveKey = 'spin_plan';
+
+// (key, label, default)
+const _setup = [
+  ('bag', 'Bag weight lbs', '100'),
+  ('hours', 'Working hours/day', '24'),
+  ('blowWaste', 'Blow room waste %', '$defaultWastePct'),
+  ('cardWaste', 'Card waste %', '$defaultWastePct'),
+  ('maxSpeed', 'Max speed increase allowed %', '$defaultMaxSpeedIncreasePct'),
+  ('blowEff', 'Blow room efficiency % (max 88)', '88'),
+  ('cardEff', 'Card efficiency % (max 88)', '88'),
+  ('drawEff', 'Drawing efficiency %', '85'),
+  ('simplexEff', 'Simplex efficiency %', '85'),
+  ('cardRate', 'Card rated production kg/hr (wider cards)', '$wideCardKgPerHr'),
+  ('noil', 'Noil %', '$defaultNoilPct'),
+];
+
+// (department, label of the "available" field, unit of the speed field)
+const _fleet = [
+  (Dept.winder, 'Autocone spindles', 'm/min'),
+  (Dept.ring, 'Ring spindles', null),
+  (Dept.simplex, 'Simplex flyers', 'rpm'),
+  (Dept.finisher, 'Drawing finisher', 'm/min'),
+  (Dept.comber, 'Combers', 'nips/min'),
+  (Dept.lapFormer, 'Lap former', 'm/min'),
+  (Dept.breaker, 'Breakers', 'm/min'),
+  (Dept.cards, 'Cards', 'kg/hr'),
+  (Dept.blowRoom, 'Blow room lines', 'kg/hr'),
+];
+
+// Dropdowns: key -> value -> shown text. The first value is the default.
+const _choices = <String, Map<String, String>>{
+  'balance': {
+    'Reducing speed': 'Reducing speed',
+    'Increasing speed': 'Increasing speed',
+    'Decimal machines': 'Decimal machines',
+  },
+  'type_winder': {'New': 'New (1400 m/min)', 'Old': 'Old (1000 m/min)'},
+  'type_simplex': {'New': 'New flyer', 'Old': 'Old flyer'},
+  'type_comber': {'New': 'New (500 nips/min)', 'Old': 'Old (350 nips/min)'},
+  'type_lapFormer': {'New': 'New (150 m/min)', 'Old': 'Old (100 m/min)'},
+  'type_cards': {'Wider': 'Wider', 'Narrow': 'Narrow (55 kg/hr)'},
+};
+
+const _balanceModes = {
+  'Reducing speed': BalanceMode.reduceSpeed,
+  'Increasing speed': BalanceMode.increaseSpeed,
+  'Decimal machines': BalanceMode.decimalMachines,
+};
+
+const _planHeaders = [
+  'Department',
+  'Required bags/day',
+  'Machines needed @ set speed',
+  'Available',
+  'Machines in plan',
+  'Efficiency %',
+  'Set speed',
+  'Production balanced at speed',
+  'Run speed (% of set)',
+  'Actual bags/day',
+  'Diff',
+  'Status',
+];
+
+String _fmt(double? v, [int digits = 1]) =>
+    v == null || !v.isFinite ? '-' : v.toStringAsFixed(digits);
+
+String _whole(double v) => _fmt(v, v == v.roundToDouble() ? 0 : 2);
+
+String _orDash(String s) => s.trim().isEmpty ? '-' : s;
+
+/// Blank or unreadable becomes NaN so that the calc rejects it.
+double _number(String s) => double.tryParse(s) ?? double.nan;
+
+class _Row {
+  _Row([Map<dynamic, dynamic> saved = const {}])
+      : count = TextEditingController(text: savedText(saved['count'], '40')),
+        frames = TextEditingController(text: savedText(saved['frames'], '')),
+        spindles = TextEditingController(
+            text: savedText(saved['spindles'], '$defaultSpindlesPerFrame')),
+        ops = TextEditingController(text: savedText(saved['ops'], '')),
+        quality = savedChoice(
+            saved['quality'], const ['Combed', 'Carded'], 'Combed'),
+        application = savedChoice(
+            saved['application'], const ['Warp', 'Hosiery'], 'Warp'),
+        blend = savedChoice(saved['blend'], const ['1', '2', '3'], '1') {
+    opsEdited = ops.text.isNotEmpty;
+    prefillOps();
+  }
+
+  final TextEditingController count, frames, spindles, ops;
+  String quality, application, blend;
+  late bool opsEdited;
+
+  Quality get _quality =>
+      quality == 'Combed' ? Quality.combed : Quality.carded;
+
+  /// Shows the reference OPS until the user types their own.
+  void prefillOps() {
+    if (opsEdited) return;
+    final c = double.tryParse(count.text);
+    ops.text = c == null || c <= 0
+        ? ''
+        : interpolate(opsReference[_quality]!, c).toStringAsFixed(2);
+  }
+
+  SpinRow toInput() => SpinRow(
+        count: double.tryParse(count.text),
+        quality: _quality,
+        application:
+            application == 'Warp' ? Application.warp : Application.hosiery,
+        blend: int.parse(blend),
+        frames: int.tryParse(frames.text),
+        spindlesPerFrame: int.tryParse(spindles.text),
+        ops: opsEdited ? _number(ops.text) : null,
+      );
+
+  Map<String, String> toSaved() => {
+        'count': count.text,
+        'quality': quality,
+        'application': application,
+        'blend': blend,
+        'frames': frames.text,
+        'spindles': spindles.text,
+        'ops': opsEdited ? ops.text : '',
+      };
+
+  void dispose() {
+    for (final c in [count, frames, spindles, ops]) {
+      c.dispose();
+    }
+  }
+}
+
+class SpinPlanScreen extends StatefulWidget {
   const SpinPlanScreen({super.key});
 
   @override
-  ConsumerState<SpinPlanScreen> createState() => _SpinPlanScreenState();
+  State<SpinPlanScreen> createState() => _SpinPlanScreenState();
 }
 
-class _SpinPlanScreenState extends ConsumerState<SpinPlanScreen> {
-  final _millNameCtrl = TextEditingController();
-  final _bagWeightCtrl = TextEditingController(text: '100');
-  final _hoursCtrl = TextEditingController(text: '24');
-  final _blowRoomWasteCtrl = TextEditingController(text: '4');
-  final _cardWasteCtrl = TextEditingController(text: '5');
-  final _maxSpeedCtrl = TextEditingController(text: '10');
-  final _fleetControllers = <String, TextEditingController>{
-    'Autocone spindles': TextEditingController(text: '400'),
-    'Ring spindles': TextEditingController(text: '18240'),
-    'Simplex flyers': TextEditingController(text: '240'),
-    'Drawing finisher': TextEditingController(text: '2'),
-    'Combers': TextEditingController(text: '3'),
-    'Lap former': TextEditingController(text: '1'),
-    'Breakers': TextEditingController(text: '2'),
-    'Cards': TextEditingController(text: '8'),
-    'Blow room lines': TextEditingController(text: '1'),
-  };
+class _SpinPlanScreenState extends State<SpinPlanScreen> {
+  final _text = <String, TextEditingController>{};
+  final _choice = <String, String>{};
+  final _rows = <_Row>[];
 
-  static const _balancedPlanRows = <List<String>>[
-    [
-      'Blow room lines',
-      '109',
-      '1',
-      '1',
-      '1',
-      '80',
-      '1000',
-      '109',
-      '90%',
-      '109',
-      '0',
-      'OK'
-    ],
-    [
-      'Cards',
-      '109',
-      '4',
-      '8',
-      '4',
-      '90',
-      '55',
-      '109',
-      '100%',
-      '109',
-      '0',
-      'OK'
-    ],
-    [
-      'Breaker drawing',
-      '103',
-      '1',
-      '2',
-      '1',
-      '85',
-      '500',
-      '103',
-      '100%',
-      '103',
-      '0',
-      'OK'
-    ],
-    [
-      'Lap former',
-      '103',
-      '1',
-      '1',
-      '1',
-      '80',
-      '150',
-      '103',
-      '100%',
-      '103',
-      '0',
-      'OK'
-    ],
-    [
-      'Comber',
-      '103',
-      '2',
-      '3',
-      '2',
-      '90',
-      '475',
-      '103',
-      '100%',
-      '103',
-      '0',
-      'OK'
-    ],
-    [
-      'Finisher drawing',
-      '103',
-      '1',
-      '2',
-      '1',
-      '85',
-      '500',
-      '103',
-      '100%',
-      '103',
-      '0',
-      'OK'
-    ],
-    [
-      'Simplex',
-      '103',
-      '1',
-      '1',
-      '1',
-      '85',
-      '1200',
-      '103',
-      '100%',
-      '103',
-      '0',
-      'OK'
-    ],
-    [
-      'Ring frames',
-      '100',
-      '10',
-      '10',
-      '10',
-      '90',
-      '20000',
-      '100',
-      '100%',
-      '100',
-      '0',
-      'OK'
-    ],
-    [
-      'Autocone winders',
-      '100',
-      '400',
-      '400',
-      '400',
-      '75',
-      '1400',
-      '100',
-      '100%',
-      '100',
-      '0',
-      'OK'
-    ],
-  ];
-
-  String _balanceBy = 'Reducing speed';
+  @override
+  void initState() {
+    super.initState();
+    final saved = SavedInputs.read(_saveKey);
+    void field(String key, [String fallback = '']) => _text[key] =
+        TextEditingController(text: savedText(saved[key], fallback));
+    field('millName');
+    for (final (key, _, fallback) in _setup) {
+      field(key, fallback);
+    }
+    for (final (dept, _, unit) in _fleet) {
+      field('available_${dept.name}');
+      if (unit != null) field('speed_${dept.name}');
+    }
+    for (final e in _choices.entries) {
+      _choice[e.key] =
+          savedChoice(saved[e.key], e.value.keys.toList(), e.value.keys.first);
+    }
+    final rows = saved['rows'];
+    if (rows is List) {
+      _rows.addAll(rows.whereType<Map>().map(_Row.new));
+    } else {
+      _rows.add(_Row(const {'frames': '10'}));
+    }
+  }
 
   @override
   void dispose() {
-    _millNameCtrl.dispose();
-    _bagWeightCtrl.dispose();
-    _hoursCtrl.dispose();
-    _blowRoomWasteCtrl.dispose();
-    _cardWasteCtrl.dispose();
-    _maxSpeedCtrl.dispose();
-    for (final controller in _fleetControllers.values) {
-      controller.dispose();
+    for (final c in _text.values) {
+      c.dispose();
+    }
+    for (final r in _rows) {
+      r.dispose();
     }
     super.dispose();
   }
 
-  Future<List<pw.Widget>> _buildPdfReport(pw.Context context) async {
+  Map<String, dynamic> _inputsToSave() => {
+        for (final e in _text.entries) e.key: e.value.text,
+        ..._choice,
+        'rows': [for (final r in _rows) r.toSaved()],
+      };
+
+  Outcome<SpinPlan> _calculate() {
+    final available = <Dept, int>{};
+    final speeds = <Dept, double>{};
+    for (final (dept, label, unit) in _fleet) {
+      final count = _text['available_${dept.name}']!.text;
+      if (count.isNotEmpty) {
+        final n = int.tryParse(count);
+        // Never let an unreadable quantity fall back to "system decides".
+        if (n == null) {
+          return Outcome.invalid('$label must be a whole number or blank.');
+        }
+        available[dept] = n;
+      }
+      if (unit != null) {
+        final speed = _text['speed_${dept.name}']!.text;
+        if (speed.isNotEmpty) speeds[dept] = _number(speed);
+      }
+    }
+    double v(String key) => _number(_text[key]!.text);
+    return calculateSpinPlan(SpinPlanInputs(
+      rows: [for (final r in _rows) r.toInput()],
+      bagWeightLbs: v('bag'),
+      workingHours: v('hours'),
+      blowRoomWastePct: v('blowWaste'),
+      cardWastePct: v('cardWaste'),
+      mode: _balanceModes[_choice['balance']]!,
+      maxSpeedIncreasePct: v('maxSpeed'),
+      blowRoomEffPct: v('blowEff'),
+      cardEffPct: v('cardEff'),
+      drawingEffPct: v('drawEff'),
+      simplexEffPct: v('simplexEff'),
+      cardRatedKgPerHr: v('cardRate'),
+      noilPct: v('noil'),
+      newWinders: _choice['type_winder'] == 'New',
+      newFlyers: _choice['type_simplex'] == 'New',
+      newCombers: _choice['type_comber'] == 'New',
+      newLapFormer: _choice['type_lapFormer'] == 'New',
+      wideCards: _choice['type_cards'] == 'Wider',
+      available: available,
+      speeds: speeds,
+    ));
+  }
+
+  // ------------------------- Result text (screen + PDF) ----------------------
+
+  Map<String, String> _ringTotals(SpinPlan? p) => {
+        'Combed bags/day': _fmt(p?.combedBags),
+        'Carded bags/day': _fmt(p?.cardedBags),
+        'Total bags/day': _fmt(p?.totalBags),
+        'Total ring frames': p == null ? '-' : '${p.totalFrames}',
+        'Total ring spindles': p == null ? '-' : '${p.totalSpindles}',
+        'Winder spindles needed': _fmt(p?.winderSpindlesNeeded),
+        'Average count Ne (all)': _fmt(p?.averageCount, 2),
+        'Average count Ne (combed)': _fmt(p?.averageCombedCount, 2),
+        'Average count Ne (carded)': _fmt(p?.averageCardedCount, 2),
+        for (final b in [1, 2, 3])
+          'Blend $b ring bags/day': _fmt(p?.blendBags[b]),
+      };
+
+  Map<String, String> _feedTotals(SpinPlan? p) => {
+        'Card output kg/day': _fmt(p?.cardOutputKgPerDay, 0),
+        'Card feed kg/day': _fmt(p?.cardFeedKgPerDay, 0),
+        'Blow room feed kg/day': _fmt(p?.blowRoomFeedKgPerDay, 0),
+        'Combined blow room + card waste %': _fmt(p?.combinedWastePct, 2),
+      };
+
+  List<List<String>> _planRows(SpinPlan? plan) {
+    if (plan == null) {
+      return [
+        for (final d in Dept.values)
+          [deptLabels[d]!, ...List.filled(_planHeaders.length - 1, '-')],
+      ];
+    }
+    String speed(double? v, String unit) =>
+        v == null ? '-' : '${_fmt(v)} $unit';
     return [
-      PdfReportHelpers.sectionTitle('0. Plant Setup - Current Inputs'),
+      for (final d in plan.departments)
+        [
+          d.unit == 'flyers' || d.unit == 'spindles'
+              ? '${d.label} (${d.unit})'
+              : d.label,
+          _fmt(d.requiredBags),
+          _fmt(d.machinesNeeded, 2),
+          d.available?.toString() ?? (d.dept == Dept.ring ? '-' : 'auto'),
+          _whole(d.machinesInPlan),
+          _fmt(d.efficiencyPct),
+          speed(d.setSpeed, d.speedUnit),
+          speed(d.balancedSpeed, d.speedUnit),
+          _fmt(d.runSpeedPct),
+          _fmt(d.actualBags),
+          // Avoid "-0.00" from floating-point dust.
+          d.diff.abs() < 0.005
+              ? '+0.00'
+              : '${d.diff > 0 ? '+' : ''}${_fmt(d.diff, 2)}',
+          d.ok ? 'OK' : 'Shortfall',
+        ],
+    ];
+  }
+
+  /// One column per count in [from, to), plus the plan totals.
+  (List<String>, List<List<String>>) _countTable(
+      SpinPlan plan, int from, int to) {
+    final counts = plan.rows.sublist(from, to);
+    String name(int i) {
+      final r = plan.rows[i].input;
+      final q = r.quality == Quality.combed ? 'Combed' : 'Carded';
+      final a = r.application == Application.warp ? 'Warp' : 'Hosiery';
+      final count = r.count!.toString().replaceFirst(RegExp(r'\.0$'), '');
+      return 'Row ${i + 1}: ${count}s $q $a, blend ${r.blend}';
+    }
+
+    return (
+      ['Parameter', for (var i = from; i < to; i++) name(i), 'Total'],
+      [
+        ['OPS', for (final r in counts) _fmt(r.ops, 2), '-'],
+        [
+          'Ring spindles',
+          for (final r in counts) '${r.totalSpindles}',
+          '${plan.totalSpindles}',
+        ],
+        [
+          'Ring production bags/day',
+          for (final r in counts) _fmt(r.bagsPerDay),
+          _fmt(plan.totalBags),
+        ],
+        [
+          'Winder spindles needed',
+          for (final r in counts) _fmt(r.winderSpindles),
+          _fmt(plan.winderSpindlesNeeded),
+        ],
+        for (final step in departmentChain)
+          [
+            '${deptLabels[step.dept]} required bags/day',
+            for (final r in counts) _fmt(r.requiredBags[step.dept]),
+            _fmt(plan.dept(step.dept).requiredBags),
+          ],
+      ],
+    );
+  }
+
+  // ----------------------------------- PDF -----------------------------------
+
+  Future<List<pw.Widget>> _buildPdfReport(pw.Context context) async {
+    final result = _calculate();
+    final plan = result.value;
+    pw.Widget note(String s) => pw.Text(PdfReportHelpers.printableText(s),
+        style: const pw.TextStyle(fontSize: 9));
+    final planRows = _planRows(plan);
+    return [
+      PdfReportHelpers.sectionTitle('0. Plant Setup'),
       PdfReportHelpers.keyValGrid({
-        'Mill Name': _millNameCtrl.text.isEmpty ? '-' : _millNameCtrl.text,
-        'Bag weight (lbs)': _bagWeightCtrl.text,
-        'Working hours/day': _hoursCtrl.text,
-        'Blow room waste %': _blowRoomWasteCtrl.text,
-        'Card waste %': _cardWasteCtrl.text,
-        'Balance by': _balanceBy,
-        'Max speed increase allowed %': _maxSpeedCtrl.text,
+        'Mill Name': _orDash(_text['millName']!.text),
+        'Balance by': _choice['balance']!,
+        for (final (key, label, _) in _setup) label: _orDash(_text[key]!.text),
       }),
-      pw.SizedBox(height: 8),
-      pw.Text(
-        'The following ring-frame, balance and summary values are the sample data currently shown on this page. They are not recalculated from the setup or fleet inputs.',
-        style: const pw.TextStyle(fontSize: 9),
-      ),
-      PdfReportHelpers.sectionTitle(
-          '1. Ring Frames Count-wise - Displayed Sample'),
+      PdfReportHelpers.sectionTitle('1. Ring Frames Count-wise'),
       PdfReportHelpers.dataTable(
         headers: [
           'Count',
           'Quality',
           'Application',
-          'Compact',
           'Blend',
           'Frames',
-          'Spindles/Frame'
+          'Spindles/Frame',
+          'OPS',
+          'Total spindles',
+          'Bags/day',
         ],
-        rows: const [
-          ['40', 'Combed', 'Warp', 'No', '1', '10', '1824']
+        rows: [
+          for (final (i, r) in _rows.indexed)
+            [
+              _orDash(r.count.text),
+              r.quality,
+              r.application,
+              r.blend,
+              _orDash(r.frames.text),
+              _orDash(r.spindles.text),
+              plan == null ? _orDash(r.ops.text) : _fmt(plan.rows[i].ops, 2),
+              plan == null ? '-' : '${plan.rows[i].totalSpindles}',
+              _fmt(plan?.rows[i].bagsPerDay),
+            ],
         ],
       ),
       pw.SizedBox(height: 6),
+      PdfReportHelpers.keyValGrid(_ringTotals(plan)),
+      PdfReportHelpers.sectionTitle('2. Machines Available'),
       PdfReportHelpers.dataTable(
-        headers: ['Count', 'OPS', 'Total spindles', 'Bags/day'],
-        rows: const [
-          ['40', '6.02', '18240', '100']
+        headers: ['Machine', 'Available', 'Type', 'Speed'],
+        rows: [
+          for (final (dept, label, unit) in _fleet)
+            [
+              label,
+              _text['available_${dept.name}']!.text.isEmpty
+                  ? (dept == Dept.ring ? 'as entered' : 'auto')
+                  : _text['available_${dept.name}']!.text,
+              _choices['type_${dept.name}']?[_choice['type_${dept.name}']] ??
+                  '-',
+              unit == null
+                  ? '-'
+                  : _text['speed_${dept.name}']!.text.isEmpty
+                      ? 'standard'
+                      : '${_text['speed_${dept.name}']!.text} $unit',
+            ],
         ],
       ),
-      PdfReportHelpers.keyValGrid(const {
-        'Combed bags/day': '100',
-        'Carded bags/day': '0',
-        'Total bags/day': '100',
-        'Total frames': '10',
-        'Total spindles': '18240',
-        'Winder spindles needed': '400',
-        'Average count': '40',
-      }),
-      PdfReportHelpers.sectionTitle(
-          '2. Machines Available - Current Fleet Inputs'),
-      PdfReportHelpers.keyValGrid({
-        for (final entry in _fleetControllers.entries)
-          entry.key: entry.value.text.isEmpty ? '-' : entry.value.text,
-      }),
-      PdfReportHelpers.sectionTitle(
-          '3. Balanced Plan by Department - Displayed Sample'),
+      PdfReportHelpers.sectionTitle('3. Balanced Plan by Department'),
+      if (!result.isValid) note('Results unavailable: ${result.error}'),
+      for (final w in plan?.warnings ?? const <String>[]) note('Warning: $w'),
+      PdfReportHelpers.keyValGrid(_feedTotals(plan)),
+      pw.SizedBox(height: 6),
+      // Two tables: twelve columns do not fit a portrait page.
       PdfReportHelpers.dataTable(
-        headers: [
-          'Department',
-          'Required bags/day',
-          'Machines needed',
-          'Available',
-          'In plan'
-        ],
-        rows: _balancedPlanRows.map((row) => row.sublist(0, 5)).toList(),
-        flexWidths: [3, 2, 2, 2, 2],
+        headers: _planHeaders.sublist(0, 6),
+        rows: [for (final r in planRows) r.sublist(0, 6)],
+        flexWidths: [3, 2, 2, 1.6, 1.6, 1.6],
       ),
       pw.SizedBox(height: 6),
       PdfReportHelpers.dataTable(
-        headers: [
-          'Department',
-          'Efficiency %',
-          'Set speed',
-          'Production balanced',
-          'Run speed (% of set)',
-          'Actual bags/day',
-          'Diff',
-          'Status'
+        headers: [_planHeaders.first, ..._planHeaders.sublist(6)],
+        rows: [
+          for (final r in planRows) [r.first, ...r.sublist(6)],
         ],
-        rows: _balancedPlanRows
-            .map((row) => [row.first, ...row.sublist(5)])
-            .toList(),
-        flexWidths: [3, 1.6, 1.6, 2, 2, 2, 1, 1.2],
+        flexWidths: [3, 2, 2, 1.6, 1.6, 1.4, 1.8],
       ),
-      PdfReportHelpers.sectionTitle('4. Count-wise Spin Plan Summary'),
-      pw.Text('Summary table would go here',
-          style: const pw.TextStyle(fontSize: 9)),
+      PdfReportHelpers.sectionTitle('4. Count-wise Spin Plan'),
+      if (plan == null)
+        note('-')
+      else
+        for (var from = 0; from < plan.rows.length; from += 4) ...[
+          () {
+            final to =
+                from + 4 < plan.rows.length ? from + 4 : plan.rows.length;
+            final (headers, rows) = _countTable(plan, from, to);
+            return PdfReportHelpers.dataTable(headers: headers, rows: rows);
+          }(),
+          pw.SizedBox(height: 6),
+        ],
     ];
   }
 
+  // ---------------------------------- Screen ---------------------------------
+
+  Widget _field(String label, TextEditingController controller,
+          {bool isNumber = true, ValueChanged<String>? onChanged}) =>
+      StyledTextField(
+        label: label,
+        controller: controller,
+        isNumber: isNumber,
+        onChanged: (v) => setState(() => onChanged?.call(v)),
+      );
+
+  Widget _dropdown(String label, String value, Map<String, String> items,
+          ValueChanged<String> onChanged) =>
+      StyledDropdown<String>(
+        label: label,
+        value: value,
+        items: [
+          for (final e in items.entries)
+            DropdownMenuItem(value: e.key, child: Text(e.value)),
+        ],
+        onChanged: (v) {
+          if (v != null) setState(() => onChanged(v));
+        },
+      );
+
+  Widget _tiles(Map<String, String> values) => ResponsiveResults(
+        children: [
+          for (final e in values.entries)
+            ResultTile(label: e.key, value: e.value),
+        ],
+      );
+
+  Widget _table(List<String> headers, List<List<String>> rows) =>
+      ResponsiveTable(
+        child: DataTable(
+          columns: [for (final h in headers) DataColumn(label: Text(h))],
+          rows: [
+            for (final row in rows)
+              DataRow(cells: [
+                for (final cell in row)
+                  DataCell(Text(
+                    cell,
+                    style: switch (cell) {
+                      'OK' => const TextStyle(
+                          color: SpinColors.successGreen,
+                          fontWeight: FontWeight.bold),
+                      'Shortfall' => const TextStyle(
+                          color: SpinColors.errorRed,
+                          fontWeight: FontWeight.bold),
+                      _ => null,
+                    },
+                  )),
+              ]),
+          ],
+        ),
+      );
+
+  Widget _ringRow(int index, _Row row) => Padding(
+        key: ObjectKey(row),
+        padding: const EdgeInsets.only(bottom: 16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Text('Row ${index + 1}',
+                      style: const TextStyle(fontWeight: FontWeight.bold)),
+                ),
+                IconButton(
+                  tooltip: 'Delete count',
+                  icon: const Icon(Icons.delete, color: SpinColors.errorRed),
+                  onPressed: () {
+                    setState(() => _rows.remove(row));
+                    // After the frame, once its fields are gone.
+                    WidgetsBinding.instance
+                        .addPostFrameCallback((_) => row.dispose());
+                  },
+                ),
+              ],
+            ),
+            ResponsiveResults(
+              minWidth: 170,
+              children: [
+                _field('Count (Ne)', row.count,
+                    onChanged: (_) => row.prefillOps()),
+                _dropdown('Quality', row.quality,
+                    const {'Combed': 'Combed', 'Carded': 'Carded'}, (v) {
+                  row.quality = v;
+                  row.prefillOps();
+                }),
+                _dropdown(
+                    'Application',
+                    row.application,
+                    const {'Warp': 'Warp', 'Hosiery': 'Hosiery'},
+                    (v) => row.application = v),
+                _dropdown(
+                    'Blend',
+                    row.blend,
+                    const {'1': 'Blend 1', '2': 'Blend 2', '3': 'Blend 3'},
+                    (v) => row.blend = v),
+                _field('Frames', row.frames),
+                _field('Spindles/Frame', row.spindles),
+                _field('O.P.S', row.ops,
+                    onChanged: (v) => row.opsEdited = v.isNotEmpty),
+              ],
+            ),
+            const Divider(height: 24),
+          ],
+        ),
+      );
+
   @override
   Widget build(BuildContext context) {
+    final result = _calculate();
+    final plan = result.value;
+    final error = result.isValid
+        ? null
+        : Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: Text(result.error!,
+                style: const TextStyle(color: SpinColors.errorRed)),
+          );
+    const gap = SizedBox(height: 16);
     return PageScaffold(
       title: 'Spin plan — auto-balance',
       subtitle: 'Balance every spinning department from ring frame backward',
       onGeneratePdfReport: _buildPdfReport,
+      saveKey: _saveKey,
+      inputsToSave: _inputsToSave,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           InputCard(
-            title: '0. Plant Setup',
-            child: Column(
+            title: '0. Plant setup',
+            child: ResponsiveResults(
               children: [
-                StyledTextField(controller: _millNameCtrl, label: 'Mill Name'),
-                const SizedBox(height: 12),
-                StyledTextField(
-                    controller: _bagWeightCtrl,
-                    label: 'Bag weight lbs',
-                    keyboardType: TextInputType.number),
-                const SizedBox(height: 12),
-                StyledTextField(
-                    controller: _hoursCtrl,
-                    label: 'Working hours/day',
-                    keyboardType: TextInputType.number),
-                const SizedBox(height: 12),
-                StyledTextField(
-                    controller: _blowRoomWasteCtrl,
-                    label: 'Blow room waste %',
-                    keyboardType: TextInputType.number),
-                const SizedBox(height: 12),
-                StyledTextField(
-                    controller: _cardWasteCtrl,
-                    label: 'Card waste %',
-                    keyboardType: TextInputType.number),
-                const SizedBox(height: 12),
-                StyledDropdown<String>(
-                  label: 'Balance by',
-                  value: _balanceBy,
-                  items: const [
-                    DropdownMenuItem(
-                        value: 'Reducing speed', child: Text('Reducing speed')),
-                    DropdownMenuItem(
-                        value: 'Increasing speed',
-                        child: Text('Increasing speed')),
-                    DropdownMenuItem(
-                        value: 'Decimal machines',
-                        child: Text('Decimal machines')),
-                  ],
-                  onChanged: (v) {
-                    if (v != null) setState(() => _balanceBy = v);
-                  },
-                ),
-                const SizedBox(height: 12),
-                StyledTextField(
-                    controller: _maxSpeedCtrl,
-                    label: 'Max speed increase allowed %',
-                    keyboardType: TextInputType.number),
+                _field('Mill Name', _text['millName']!, isNumber: false),
+                _dropdown('Balance by', _choice['balance']!,
+                    _choices['balance']!, (v) => _choice['balance'] = v),
+                for (final (key, label, _) in _setup)
+                  _field(label, _text[key]!),
               ],
             ),
           ),
-          const SizedBox(height: 16),
+          gap,
           InputCard(
             title: '1. Ring frames count-wise',
             child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                ResponsiveTable(
-                  child: DataTable(
-                    columns: const [
-                      DataColumn(label: Text('Count')),
-                      DataColumn(label: Text('Quality')),
-                      DataColumn(label: Text('Application')),
-                      DataColumn(label: Text('Compact')),
-                      DataColumn(label: Text('Blend')),
-                      DataColumn(label: Text('Frames')),
-                      DataColumn(label: Text('Spindles/Frame')),
-                      DataColumn(label: Text('OPS')),
-                      DataColumn(label: Text('Total spindles')),
-                      DataColumn(label: Text('Bags/day')),
-                      DataColumn(label: Text('Action')),
-                    ],
-                    rows: const [
-                      DataRow(cells: [
-                        DataCell(Text('40')),
-                        DataCell(Text('Combed')),
-                        DataCell(Text('Warp')),
-                        DataCell(Text('No')),
-                        DataCell(Text('1')),
-                        DataCell(Text('10')),
-                        DataCell(Text('1824')),
-                        DataCell(Text('6.02')),
-                        DataCell(Text('18240')),
-                        DataCell(Text('100')),
-                        DataCell(Icon(Icons.delete, color: Colors.red)),
-                      ]),
-                    ],
+                for (final (i, row) in _rows.indexed) _ringRow(i, row),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: OutlinedButton.icon(
+                    onPressed: () => setState(() => _rows.add(_Row())),
+                    icon: const Icon(Icons.add),
+                    label: const Text('Add count'),
                   ),
                 ),
-                const SizedBox(height: 16),
-                const ResponsiveResults(
-                  children: [
-                    ResultTile(label: 'Combed bags/day', value: '100'),
-                    ResultTile(label: 'Carded bags/day', value: '0'),
-                    ResultTile(
-                        label: 'Total bags/day', value: '100', highlight: true),
-                    ResultTile(label: 'Total frames', value: '10'),
-                    ResultTile(label: 'Total spindles', value: '18240'),
-                    ResultTile(label: 'Winder spindles needed', value: '400'),
-                    ResultTile(label: 'Average count', value: '40'),
-                  ],
-                ),
+                gap,
+                if (error != null) error,
+                _tiles(_ringTotals(plan)),
               ],
             ),
           ),
-          const SizedBox(height: 16),
+          gap,
           InputCard(
-            title: '2. Machines available (fleet inputs)',
+            title: '2. Machines available',
             child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                StyledTextField(
-                    controller: _fleetControllers['Autocone spindles'],
-                    label: 'Autocone spindles',
-                    keyboardType: TextInputType.number),
-                const SizedBox(height: 8),
-                StyledTextField(
-                    controller: _fleetControllers['Ring spindles'],
-                    label: 'Ring spindles',
-                    keyboardType: TextInputType.number),
-                const SizedBox(height: 8),
-                StyledTextField(
-                    controller: _fleetControllers['Simplex flyers'],
-                    label: 'Simplex flyers',
-                    keyboardType: TextInputType.number),
-                const SizedBox(height: 8),
-                StyledTextField(
-                    controller: _fleetControllers['Drawing finisher'],
-                    label: 'Drawing finisher',
-                    keyboardType: TextInputType.number),
-                const SizedBox(height: 8),
-                StyledTextField(
-                    controller: _fleetControllers['Combers'],
-                    label: 'Combers',
-                    keyboardType: TextInputType.number),
-                const SizedBox(height: 8),
-                StyledTextField(
-                    controller: _fleetControllers['Lap former'],
-                    label: 'Lap former',
-                    keyboardType: TextInputType.number),
-                const SizedBox(height: 8),
-                StyledTextField(
-                    controller: _fleetControllers['Breakers'],
-                    label: 'Breakers',
-                    keyboardType: TextInputType.number),
-                const SizedBox(height: 8),
-                StyledTextField(
-                    controller: _fleetControllers['Cards'],
-                    label: 'Cards',
-                    keyboardType: TextInputType.number),
-                const SizedBox(height: 8),
-                StyledTextField(
-                    controller: _fleetControllers['Blow room lines'],
-                    label: 'Blow room lines',
-                    keyboardType: TextInputType.number),
+                const Text('Blank quantity: the system decides. 0: none. '
+                    'Blank speed: standard.'),
+                for (final (dept, label, unit) in _fleet) ...[
+                  gap,
+                  ResponsiveResults(
+                    children: [
+                      _field(label, _text['available_${dept.name}']!),
+                      if (_choices['type_${dept.name}'] case final types?)
+                        _dropdown(
+                            '$label type',
+                            _choice['type_${dept.name}']!,
+                            types,
+                            (v) => _choice['type_${dept.name}'] = v),
+                      if (unit != null)
+                        _field('$label speed ($unit)',
+                            _text['speed_${dept.name}']!),
+                    ],
+                  ),
+                ],
               ],
             ),
           ),
-          const SizedBox(height: 16),
+          gap,
           InputCard(
             title: '3. Balanced plan by department',
-            child: ResponsiveTable(
-              child: DataTable(
-                columns: const [
-                  DataColumn(label: Text('Department')),
-                  DataColumn(label: Text('Required bags/day')),
-                  DataColumn(label: Text('Machines needed')),
-                  DataColumn(label: Text('Available')),
-                  DataColumn(label: Text('In plan')),
-                  DataColumn(label: Text('Efficiency %')),
-                  DataColumn(label: Text('Set speed')),
-                  DataColumn(label: Text('Production balanced')),
-                  DataColumn(label: Text('Run speed (% of set)')),
-                  DataColumn(label: Text('Actual bags/day')),
-                  DataColumn(label: Text('Diff')),
-                  DataColumn(label: Text('Status')),
-                ],
-                rows: _balancedPlanRows
-                    .map((row) => DataRow(
-                          cells: row
-                              .asMap()
-                              .entries
-                              .map((entry) => DataCell(Text(
-                                    entry.value,
-                                    style: entry.key == row.length - 1
-                                        ? const TextStyle(color: Colors.green)
-                                        : null,
-                                  )))
-                              .toList(),
-                        ))
-                    .toList(),
-              ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (error != null) error,
+                for (final w in plan?.warnings ?? const <String>[])
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 12),
+                    child: Text('Warning: $w'),
+                  ),
+                _tiles(_feedTotals(plan)),
+                gap,
+                _table(_planHeaders, _planRows(plan)),
+              ],
             ),
           ),
-          const SizedBox(height: 16),
-          const InputCard(
-            title: '4. Count-wise spin plan summary',
-            child: Center(
-                child: Text('Summary table would go here',
-                    style: TextStyle(color: SpinColors.bodyText))),
+          gap,
+          InputCard(
+            title: '4. Count-wise spin plan',
+            child: plan == null
+                ? const Text('-')
+                : () {
+                    final (headers, rows) =
+                        _countTable(plan, 0, plan.rows.length);
+                    return _table(headers, rows);
+                  }(),
           ),
         ],
       ),

@@ -314,12 +314,12 @@ void main() {
         'Bags Required',
         'Total Bags Required',
         '200',
-        'No data rows are currently shown',
+        '22.910',
         'Simplex',
-        '2 (240 flyers)',
+        '4 (576 flyers)',
         'Summary Table',
-        '36480',
-        'sample data currently shown'
+        '16347',
+        '5.981'
       ],
     ),
     (
@@ -336,8 +336,8 @@ void main() {
         'Balanced Plan by Department',
         'Run speed (% of set)',
         'Autocone winders',
-        'Summary table would go here',
-        'sample data currently shown'
+        'Count-wise Spin Plan',
+        '205.9'
       ],
     ),
   ];
@@ -518,15 +518,15 @@ void main() {
     await _select(tester, 'Balance by', 'Decimal machines');
     _containsAll(await _render(tester, 'edited_spin_plan'), [
       'Mill Name: QA Spin Mill',
-      'Autocone spindles: 527',
-      'Cards: 13',
+      'Autocone spindles 527',
+      'Cards 13 Wider',
       'Balance by: Decimal machines',
-      'sample data currently shown',
+      'Ring production bags/day',
       '18240'
     ]);
   });
 
-  testWidgets('new mills report prints edited setup and displayed sample',
+  testWidgets('new mills report prints edited setup and results',
       (tester) async {
     await _mount(tester, const NewMillsPlanScreen());
     await _enter(tester, 'Mill Name', 'QA New Mill');
@@ -539,7 +539,7 @@ void main() {
       'Working hours/day: 20',
       'Narrow (55 kg/hr)',
       'Total Bags Required: 200',
-      'sample data currently shown'
+      'Warning: Simplex, drawing'
     ]);
   });
 

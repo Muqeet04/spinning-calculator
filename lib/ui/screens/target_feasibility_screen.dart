@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'dart:math';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
+import '../../core/saved_inputs.dart';
 import '../widgets/page_scaffold.dart';
 import '../widgets/input_card.dart';
 import '../widgets/result_tile.dart';
@@ -28,6 +29,34 @@ class _TargetFeasibilityScreenState extends State<TargetFeasibilityScreen> {
   double _shortFibreContent = 7.5;
   double _maturityIndex = 0.86;
   double _tm = 3.65;
+
+  @override
+  void initState() {
+    super.initState();
+    final saved = SavedInputs.read('target_feasibility');
+    _spinningRoute = savedChoice(saved['spinningRoute'],
+        const ['Carded ring', 'Combed ring', 'Combed compact'], _spinningRoute);
+    _targetNe = savedDouble(saved['targetNe'], _targetNe);
+    _fibreLength = savedDouble(saved['fibreLength'], _fibreLength);
+    _lengthUniformity = savedDouble(saved['lengthUniformity'], _lengthUniformity);
+    _micronaire = savedDouble(saved['micronaire'], _micronaire);
+    _fibreStrength = savedDouble(saved['fibreStrength'], _fibreStrength);
+    _shortFibreContent = savedDouble(saved['shortFibreContent'], _shortFibreContent);
+    _maturityIndex = savedDouble(saved['maturityIndex'], _maturityIndex);
+    _tm = savedDouble(saved['twistMultiplier'], _tm);
+  }
+
+  Map<String, dynamic> _inputsToSave() => {
+        'spinningRoute': _spinningRoute,
+        'targetNe': _targetNe,
+        'fibreLength': _fibreLength,
+        'lengthUniformity': _lengthUniformity,
+        'micronaire': _micronaire,
+        'fibreStrength': _fibreStrength,
+        'shortFibreContent': _shortFibreContent,
+        'maturityIndex': _maturityIndex,
+        'twistMultiplier': _tm,
+      };
 
   double get _yarnTex => _targetNe > 0 ? 590.5 / _targetNe : 0.0;
   double get _reqFibreTex => _micronaire / 25.38;
@@ -201,6 +230,8 @@ class _TargetFeasibilityScreenState extends State<TargetFeasibilityScreen> {
       subtitle:
           'Screen a cotton lot against a target Ne count and get a practical trial recommendation.',
       onGeneratePdfReport: _buildPdfReport,
+      saveKey: 'target_feasibility',
+      inputsToSave: _inputsToSave,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [

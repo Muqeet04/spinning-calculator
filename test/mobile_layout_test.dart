@@ -8,6 +8,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:spin_logic/app/router.dart' as app;
 import 'package:spin_logic/app/theme.dart';
 import 'package:spin_logic/ui/screens/home_screen.dart';
@@ -163,9 +164,10 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Print'), findsOneWidget);
     expect(find.text('Save PDF'), findsOneWidget);
-    expect(find.text('Save data'), findsNothing);
-    await tester.tapAt(const Offset(1, 1)); // dismiss the menu
+    SharedPreferences.setMockInitialValues({});
+    await tester.tap(find.text('Save data'));
     await tester.pumpAndSettle();
+    expect(find.textContaining('Inputs saved'), findsOneWidget);
     await tester.tap(find.byTooltip('Back to Menu'));
     await tester.pumpAndSettle();
     expect(find.byType(HomeScreen), findsOneWidget);
@@ -226,7 +228,6 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.byTooltip('Actions'), findsNothing);
     const modules = {
       'Production Calculation': ProductionScreen,
       'Count Conversion': CountConversionScreen,
@@ -236,6 +237,8 @@ void main() {
       'Relative Humidity Calculator': HumidityScreen,
       'Target Count Feasibility': TargetFeasibilityScreen,
       'Ring Doff & Roving Consumption': RingDoffScreen,
+      'New Mills Plan': NewMillsPlanScreen,
+      'Spin Plan (auto-balance)': SpinPlanScreen,
     };
     for (final module in modules.entries) {
       await tester.ensureVisible(find.text(module.key));

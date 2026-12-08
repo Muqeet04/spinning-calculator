@@ -55,12 +55,25 @@ class HomeScreen extends StatelessWidget {
       'Doff time, roving packages, OPS from yarn count',
       '/ring-doff',
     ),
+    (
+      Icons.warehouse_outlined,
+      'New Mills Plan',
+      'Bags required to blow room lines, cards & simplex machines',
+      '/new-mills-plan',
+    ),
+    (
+      Icons.balance,
+      'Spin Plan (auto-balance)',
+      'Auto-balance every department from ring frame',
+      '/spin-plan',
+    ),
   ];
 
   @override
   Widget build(BuildContext context) => PageScaffold(
     title: 'MM spinning calculator',
-    subtitle: '8-module engineering and costing suite for spinning mills.',
+    subtitle:
+        'Complete 10-module engineering, plant balancing, and costing suite for spinning mills.',
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [

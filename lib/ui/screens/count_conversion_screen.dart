@@ -3,6 +3,7 @@ import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:spin_logic/app/theme.dart';
 import 'package:spin_logic/core/calc/count_conversion.dart';
+import 'package:spin_logic/core/saved_inputs.dart';
 import 'package:spin_logic/ui/widgets/input_card.dart';
 import 'package:spin_logic/ui/widgets/page_scaffold.dart';
 import 'package:spin_logic/ui/widgets/result_tile.dart';
@@ -50,6 +51,54 @@ class _CountConversionScreenState extends State<CountConversionScreen> {
     CountConversion.woollen,
     CountConversion.grainsPerYd,
   ];
+
+  static const _findModes = [
+    'Count/linear density from length and weight',
+    'Weight from count and length'
+  ];
+  static const _sampleLengths = [
+    'Lea (120 yd)',
+    'Hank (840 yd)',
+    '100 m',
+    '10 m',
+    '1 m',
+    '1 yd'
+  ];
+  static const _lengthUnits = ['m', 'yd', 'cm', 'in', 'ft'];
+  static const _weightUnits = ['g', 'mg', 'kg', 'grain', 'oz', 'lb'];
+
+  @override
+  void initState() {
+    super.initState();
+    final saved = SavedInputs.read('count_conversion');
+    _card1Input = savedText(saved['value'], _card1Input);
+    _card1Unit = savedChoice(saved['unit'], _countUnits, _card1Unit);
+    _card2FindMode =
+        savedChoice(saved['findMode'], _findModes, _card2FindMode);
+    if (_sampleLengths.contains(saved['sampleLength'])) {
+      _card2SampleLength = saved['sampleLength'] as String;
+    }
+    _card2LengthInput = savedText(saved['length'], _card2LengthInput);
+    _lengthController.text = _card2LengthInput;
+    _card2LengthUnit =
+        savedChoice(saved['lengthUnit'], _lengthUnits, _card2LengthUnit);
+    _card2WeightInput = savedText(saved['weight'], _card2WeightInput);
+    _card2WeightUnit =
+        savedChoice(saved['weightUnit'], _weightUnits, _card2WeightUnit);
+    _calculateCard1();
+    _calculateCard2();
+  }
+
+  Map<String, dynamic> _inputsToSave() => {
+        'value': _card1Input,
+        'unit': _card1Unit,
+        'findMode': _card2FindMode,
+        'sampleLength': _card2SampleLength,
+        'length': _card2LengthInput,
+        'lengthUnit': _card2LengthUnit,
+        'weight': _card2WeightInput,
+        'weightUnit': _card2WeightUnit,
+      };
 
   @override
   void dispose() {
@@ -273,6 +322,8 @@ class _CountConversionScreenState extends State<CountConversionScreen> {
       title: 'Count Conversion',
       subtitle: 'Convert between different yarn count systems',
       onGeneratePdfReport: _buildPdfReport,
+      saveKey: 'count_conversion',
+      inputsToSave: _inputsToSave,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -289,6 +340,7 @@ class _CountConversionScreenState extends State<CountConversionScreen> {
                       flex: 2,
                       child: StyledTextField(
                         label: 'Value',
+                        initialValue: _card1Input,
                         isNumber: true,
                         onChanged: (val) {
                           _card1Input = val;
@@ -340,10 +392,7 @@ class _CountConversionScreenState extends State<CountConversionScreen> {
                 StyledDropdown<String>(
                   label: 'What do you want to find?',
                   value: _card2FindMode,
-                  items: [
-                    'Count/linear density from length and weight',
-                    'Weight from count and length'
-                  ]
+                  items: _findModes
                       .map((e) => DropdownMenuItem(value: e, child: Text(e)))
                       .toList(),
                   onChanged: (val) {
@@ -358,14 +407,7 @@ class _CountConversionScreenState extends State<CountConversionScreen> {
                 StyledDropdown<String>(
                   label: 'Common sample length',
                   value: _card2SampleLength,
-                  items: [
-                    'Lea (120 yd)',
-                    'Hank (840 yd)',
-                    '100 m',
-                    '10 m',
-                    '1 m',
-                    '1 yd'
-                  ]
+                  items: _sampleLengths
                       .map((e) => DropdownMenuItem(value: e, child: Text(e)))
                       .toList(),
                   onChanged: _onSampleLengthSelected,
@@ -407,7 +449,7 @@ class _CountConversionScreenState extends State<CountConversionScreen> {
                       child: StyledDropdown<String>(
                         label: 'Unit',
                         value: _card2LengthUnit,
-                        items: ['m', 'yd', 'cm', 'in', 'ft']
+                        items: _lengthUnits
                             .map((e) =>
                                 DropdownMenuItem(value: e, child: Text(e)))
                             .toList(),
@@ -431,6 +473,7 @@ class _CountConversionScreenState extends State<CountConversionScreen> {
                       flex: 2,
                       child: StyledTextField(
                         label: 'Weight',
+                        initialValue: _card2WeightInput,
                         isNumber: true,
                         onChanged: (val) {
                           _card2WeightInput = val;
@@ -444,7 +487,7 @@ class _CountConversionScreenState extends State<CountConversionScreen> {
                       child: StyledDropdown<String>(
                         label: 'Unit',
                         value: _card2WeightUnit,
-                        items: ['g', 'mg', 'kg', 'grain', 'oz', 'lb']
+                        items: _weightUnits
                             .map((e) =>
                                 DropdownMenuItem(value: e, child: Text(e)))
                             .toList(),

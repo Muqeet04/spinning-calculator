@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
+import '../../core/saved_inputs.dart';
 import '../widgets/page_scaffold.dart';
 import '../widgets/input_card.dart';
 import '../widgets/result_tile.dart';
@@ -60,6 +61,60 @@ class _BlowRoomWasteScreenState extends State<BlowRoomWasteScreen> {
   double _cardWasteKg = 45.0;
   // Bumped to make the feed field reload its initialValue.
   int _cardFeedVersion = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    final saved = SavedInputs.read('blow_room_waste');
+    if (saved['cottons'] case final List<dynamic> rows) {
+      _cottonRows
+        ..clear()
+        ..addAll(rows.whereType<Map<String, dynamic>>().map((row) => CottonRow(
+              name: savedText(row['name'], 'New Cotton'),
+              blend1Percent: savedDouble(row['blend1'], 0.0),
+              yield1Percent: savedDouble(row['yield1'], 100.0),
+              moistPercent: savedDouble(row['moist'], 8.5),
+              blend2Percent: savedDouble(row['blend2'], 0.0),
+              yield2Percent: savedDouble(row['yield2'], 100.0),
+            )));
+    }
+    _blend1Wt = savedDouble(saved['blend1Wt'], _blend1Wt);
+    _blend2Wt = savedDouble(saved['blend2Wt'], _blend2Wt);
+    _rovingPercent = savedDouble(saved['rovingPercent'], _rovingPercent);
+    _sweepingPercent = savedDouble(saved['sweepingPercent'], _sweepingPercent);
+    _hardWastePercent = savedDouble(saved['hardWastePercent'], _hardWastePercent);
+    _acFanPercent = savedDouble(saved['acFanPercent'], _acFanPercent);
+    _wtLossPercent = savedDouble(saved['wtLossPercent'], _wtLossPercent);
+    _blowFeedKg = savedDouble(saved['blowFeedKg'], _blowFeedKg);
+    _blowWasteKg = savedDouble(saved['blowWasteKg'], _blowWasteKg);
+    _cardFeedKg = savedDouble(saved['cardFeedKg'], _cardFeedKg);
+    _cardWasteKg = savedDouble(saved['cardWasteKg'], _cardWasteKg);
+  }
+
+  Map<String, dynamic> _inputsToSave() => {
+        'cottons': [
+          for (final row in _cottonRows)
+            {
+              'name': row.name,
+              'blend1': row.blend1Percent,
+              'yield1': row.yield1Percent,
+              'moist': row.moistPercent,
+              'blend2': row.blend2Percent,
+              'yield2': row.yield2Percent,
+            }
+        ],
+        'blend1Wt': _blend1Wt,
+        'blend2Wt': _blend2Wt,
+        'rovingPercent': _rovingPercent,
+        'sweepingPercent': _sweepingPercent,
+        'hardWastePercent': _hardWastePercent,
+        'acFanPercent': _acFanPercent,
+        'wtLossPercent': _wtLossPercent,
+        'blowFeedKg': _blowFeedKg,
+        'blowWasteKg': _blowWasteKg,
+        'cardFeedKg': _cardFeedKg,
+        'cardWasteKg': _cardWasteKg,
+      };
 
   double get _totalBlend1 =>
       _cottonRows.fold(0.0, (sum, row) => sum + row.blend1Percent);
@@ -300,6 +355,8 @@ class _BlowRoomWasteScreenState extends State<BlowRoomWasteScreen> {
       title: 'Blow room & card waste calculator',
       subtitle: 'Waste %, lap/sliver output and combined process loss',
       onGeneratePdfReport: _buildPdfReport,
+      saveKey: 'blow_room_waste',
+      inputsToSave: _inputsToSave,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [

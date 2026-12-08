@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import '../../core/calc/humidity.dart';
+import '../../core/saved_inputs.dart';
 import '../widgets/page_scaffold.dart';
 import '../widgets/input_card.dart';
 import '../widgets/result_tile.dart';
@@ -25,6 +26,30 @@ class _HumidityScreenState extends State<HumidityScreen> {
 
   HumidityResult? _result;
   String? _errorMsg;
+
+  static const _psychrometerTypes = [
+    'Aspirated / sling (A=0.000662)',
+    'Natural draft (A=0.0008)',
+  ];
+
+  @override
+  void initState() {
+    super.initState();
+    final saved = SavedInputs.read('humidity');
+    _dryBulbF = savedText(saved['dryBulbF'], _dryBulbF);
+    _wetBulbF = savedText(saved['wetBulbF'], _wetBulbF);
+    _pressure = savedText(saved['pressure'], _pressure);
+    _psychrometerType = savedChoice(
+        saved['psychrometerType'], _psychrometerTypes, _psychrometerType);
+    _calculate();
+  }
+
+  Map<String, dynamic> _inputsToSave() => {
+        'dryBulbF': _dryBulbF,
+        'wetBulbF': _wetBulbF,
+        'pressure': _pressure,
+        'psychrometerType': _psychrometerType,
+      };
 
   void _calculate() {
     setState(() {
@@ -155,6 +180,8 @@ class _HumidityScreenState extends State<HumidityScreen> {
       title: 'Relative Humidity Calculator',
       subtitle: 'Dry & wet bulb °F to °C, RH% from a psychrometer reading',
       onGeneratePdfReport: _buildPdfReport,
+      saveKey: 'humidity',
+      inputsToSave: _inputsToSave,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -170,6 +197,7 @@ class _HumidityScreenState extends State<HumidityScreen> {
                     children: [
                       StyledTextField(
                         label: 'Dry bulb temperature (°F)',
+                        initialValue: _dryBulbF,
                         isNumber: true,
                         onChanged: (val) {
                           _dryBulbF = val;
@@ -179,6 +207,7 @@ class _HumidityScreenState extends State<HumidityScreen> {
                       const SizedBox(height: 16),
                       StyledTextField(
                         label: 'Wet bulb temperature (°F)',
+                        initialValue: _wetBulbF,
                         isNumber: true,
                         errorText: _errorMsg,
                         onChanged: (val) {

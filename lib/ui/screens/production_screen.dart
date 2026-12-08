@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:pdf/widgets.dart' as pw;
+import '../../core/saved_inputs.dart';
 import '../widgets/page_scaffold.dart';
 import '../widgets/input_card.dart';
 import '../widgets/result_tile.dart';
@@ -106,7 +107,51 @@ class _ProductionScreenState extends State<ProductionScreen> {
     _wndSpeedCtrl = TextEditingController(text: '1400');
     _wndCountCtrl = TextEditingController(text: '40');
     _wndSpindlesCtrl = TextEditingController(text: '60');
+
+    // Set directly: _onDepartmentChanged would reset the saved efficiency.
+    final saved = SavedInputs.read('production');
+    _department =
+        savedChoice(saved['department'], _departments, _department);
+    for (final field in _fields.entries) {
+      field.value.text = savedText(saved[field.key], field.value.text);
+    }
   }
+
+  Map<String, TextEditingController> get _fields => {
+        'efficiency': _effCtrl,
+        'shiftHours': _shiftHoursCtrl,
+        'bagWeight': _bagWtCtrl,
+        'shiftsPerDay': _shiftsDayCtrl,
+        'rfSpindleSpeed': _rfSpindleSpeedCtrl,
+        'rfCount': _rfCountCtrl,
+        'rfTm': _rfTmCtrl,
+        'rfSpindles': _rfSpindlesCtrl,
+        'cardSpeed': _cardSpeedCtrl,
+        'cardSliver': _cardSliverCtrl,
+        'cardCards': _cardCardsCtrl,
+        'dfSpeed': _dfSpeedCtrl,
+        'dfSliver': _dfSliverCtrl,
+        'dfDeliveries': _dfDeliveriesCtrl,
+        'cmbNips': _cmbNipsCtrl,
+        'cmbFeedLength': _cmbFeedLengthCtrl,
+        'cmbNoil': _cmbNoilCtrl,
+        'cmbHeads': _cmbHeadsCtrl,
+        'cmbCombers': _cmbCombersCtrl,
+        'cmbLapWeight': _cmbLapWtCtrl,
+        'spxFlyerSpeed': _spxFlyerSpeedCtrl,
+        'spxTpi': _spxTpiCtrl,
+        'spxHank': _spxHankCtrl,
+        'spxSpindles': _spxSpindlesCtrl,
+        'spxFrames': _spxFramesCtrl,
+        'wndSpeed': _wndSpeedCtrl,
+        'wndCount': _wndCountCtrl,
+        'wndSpindles': _wndSpindlesCtrl,
+      };
+
+  Map<String, dynamic> _inputsToSave() => {
+        'department': _department,
+        for (final field in _fields.entries) field.key: field.value.text,
+      };
 
   void _onDepartmentChanged(String? newValue) {
     if (newValue == null) return;
@@ -328,6 +373,8 @@ class _ProductionScreenState extends State<ProductionScreen> {
       title: 'Production Calculation',
       subtitle: 'Carding, draw frame, comber, simplex, ring frame, winding',
       onGeneratePdfReport: _buildPdfReport,
+      saveKey: 'production',
+      inputsToSave: _inputsToSave,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [

@@ -5,13 +5,15 @@ import '../ui/screens/pressure_conversion_screen.dart';
 import '../ui/screens/humidity_screen.dart';
 import '../ui/screens/ring_doff_screen.dart';
 import '../ui/screens/production_screen.dart';
+import '../ui/screens/new_mills_plan_screen.dart';
+import '../ui/screens/spin_plan_screen.dart';
 import '../ui/screens/profit_loss_screen.dart';
 import '../ui/screens/blow_room_waste_screen.dart';
 import '../ui/screens/target_feasibility_screen.dart';
 
 final router = GoRouter(
   initialLocation: '/',
-  // Old links to removed modules land on the menu, not an exception page.
+  // Unknown links land on the menu, not an exception page.
   onException: (_, __, router) => router.go('/'),
   routes: [
     GoRoute(
@@ -49,6 +51,14 @@ final router = GoRouter(
     GoRoute(
       path: '/profit-loss',
       builder: (context, state) => const ProfitLossScreen(),
+    ),
+    GoRoute(
+      path: '/new-mills-plan',
+      builder: (context, state) => const NewMillsPlanScreen(),
+    ),
+    GoRoute(
+      path: '/spin-plan',
+      builder: (context, state) => const SpinPlanScreen(),
     ),
   ],
 );

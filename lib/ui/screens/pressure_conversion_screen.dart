@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:spin_logic/core/calc/pressure_conversion.dart';
+import 'package:spin_logic/core/saved_inputs.dart';
 import 'package:spin_logic/ui/widgets/input_card.dart';
 import 'package:spin_logic/ui/widgets/page_scaffold.dart';
 import 'package:spin_logic/ui/widgets/pdf_report_helpers.dart';
@@ -33,6 +34,17 @@ class _PressureConversionScreenState extends State<PressureConversionScreen> {
     PressureConversion.atm,
     PressureConversion.mbar,
   ];
+
+  @override
+  void initState() {
+    super.initState();
+    final saved = SavedInputs.read('pressure_conversion');
+    _input = savedText(saved['value'], _input);
+    _unit = savedChoice(saved['unit'], _units, _unit);
+    _calculate();
+  }
+
+  Map<String, dynamic> _inputsToSave() => {'value': _input, 'unit': _unit};
 
   void _calculate() {
     setState(() {
@@ -92,6 +104,8 @@ class _PressureConversionScreenState extends State<PressureConversionScreen> {
       title: 'Pressure Conversion',
       subtitle: 'Convert between different pressure units',
       onGeneratePdfReport: _buildPdfReport,
+      saveKey: 'pressure_conversion',
+      inputsToSave: _inputsToSave,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -107,6 +121,7 @@ class _PressureConversionScreenState extends State<PressureConversionScreen> {
                       flex: 2,
                       child: StyledTextField(
                         label: 'Value',
+                        initialValue: _input,
                         isNumber: true,
                         onChanged: (val) {
                           _input = val;
