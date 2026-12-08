@@ -13,6 +13,8 @@ import '../ui/screens/target_feasibility_screen.dart';
 
 final router = GoRouter(
   initialLocation: '/',
+  // Unknown links land on the menu, not an exception page.
+  onException: (_, __, router) => router.go('/'),
   routes: [
     GoRoute(
       path: '/',

@@ -4,6 +4,7 @@ import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
 import '../../app/theme.dart';
+import '../../core/saved_inputs.dart';
 import 'pdf_report_helpers.dart';
 
 class PageScaffold extends StatelessWidget {
@@ -12,13 +13,21 @@ class PageScaffold extends StatelessWidget {
   final Widget child;
   final Future<List<pw.Widget>> Function(pw.Context)? onGeneratePdfReport;
 
+  /// "Save data" is offered only when both of these are set.
+  final String? saveKey;
+  final Map<String, dynamic> Function()? inputsToSave;
+
   const PageScaffold({
     super.key,
     required this.title,
     this.subtitle,
     required this.child,
     this.onGeneratePdfReport,
+    this.saveKey,
+    this.inputsToSave,
   });
+
+  bool get _canSave => saveKey != null && inputsToSave != null;
 
   @override
   Widget build(BuildContext context) {
@@ -118,28 +127,31 @@ class PageScaffold extends StatelessWidget {
                   ),
                 ),
               ),
-              PopupMenuButton<String>(
-                tooltip: 'Actions',
-                style: IconButton.styleFrom(minimumSize: const Size(48, 48)),
-                icon: const Icon(Icons.more_vert, color: Colors.white),
-                onSelected: (action) {
-                  switch (action) {
-                    case 'data':
-                      _handleSaveData(context);
-                    case 'print':
-                      _handlePrint(context);
-                    case 'pdf':
-                      _handleSavePdf(context);
-                  }
-                },
-                itemBuilder: (context) => [
-                  const PopupMenuItem(value: 'data', child: Text('Save data')),
-                  if (onGeneratePdfReport != null) ...[
-                    const PopupMenuItem(value: 'print', child: Text('Print')),
-                    const PopupMenuItem(value: 'pdf', child: Text('Save PDF')),
+              if (_canSave || onGeneratePdfReport != null)
+                PopupMenuButton<String>(
+                  tooltip: 'Actions',
+                  style: IconButton.styleFrom(minimumSize: const Size(48, 48)),
+                  icon: const Icon(Icons.more_vert, color: Colors.white),
+                  onSelected: (action) {
+                    switch (action) {
+                      case 'data':
+                        _handleSaveData(context);
+                      case 'print':
+                        _handlePrint(context);
+                      case 'pdf':
+                        _handleSavePdf(context);
+                    }
+                  },
+                  itemBuilder: (context) => [
+                    if (_canSave)
+                      const PopupMenuItem(
+                          value: 'data', child: Text('Save data')),
+                    if (onGeneratePdfReport != null) ...const [
+                      PopupMenuItem(value: 'print', child: Text('Print')),
+                      PopupMenuItem(value: 'pdf', child: Text('Save PDF')),
+                    ],
                   ],
-                ],
-              ),
+                ),
             ],
           ),
         ),
@@ -209,15 +221,17 @@ class PageScaffold extends StatelessWidget {
                   const SizedBox.shrink(),
                 Row(
                   children: [
-                    _buildActionButton(
-                      label: 'Save data',
-                      bg: SpinColors.emerald,
-                      text: Colors.white,
-                      icon: Icons.save_outlined,
-                      onTap: () => _handleSaveData(context),
-                    ),
-                    if (onGeneratePdfReport != null) ...[
+                    if (_canSave) ...[
+                      _buildActionButton(
+                        label: 'Save data',
+                        bg: SpinColors.emerald,
+                        text: Colors.white,
+                        icon: Icons.save_outlined,
+                        onTap: () => _handleSaveData(context),
+                      ),
                       const SizedBox(width: 8),
+                    ],
+                    if (onGeneratePdfReport != null) ...[
                       _buildActionButton(
                         label: 'Print',
                         bg: Colors.transparent,
@@ -370,28 +384,19 @@ class PageScaffold extends StatelessWidget {
     );
   }
 
-  void _handleSaveData(BuildContext context) {
-    ScaffoldMessenger.of(context).showSnackBar(
+  Future<void> _handleSaveData(BuildContext context) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final saved = await SavedInputs.write(saveKey!, inputsToSave!());
+    messenger.showSnackBar(
       SnackBar(
-        backgroundColor: SpinColors.royalNavy,
+        backgroundColor: saved ? SpinColors.royalNavy : SpinColors.errorRed,
         behavior: SnackBarBehavior.floating,
-        content: Row(
-          children: [
-            const Icon(
-              Icons.check_circle_outline,
-              color: SpinColors.emerald,
-              size: 18,
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Text(
-                'Data saved successfully in local storage for "$title".',
-                style: const TextStyle(fontSize: 13, color: Colors.white),
-              ),
-            ),
-          ],
+        content: Text(
+          saved
+              ? 'Inputs saved on this device for "$title".'
+              : 'Could not save inputs for "$title".',
+          style: const TextStyle(fontSize: 13, color: Colors.white),
         ),
-        duration: const Duration(seconds: 3),
       ),
     );
   }

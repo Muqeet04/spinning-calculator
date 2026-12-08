@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import '../../core/calc/ring_doff.dart';
+import '../../core/saved_inputs.dart';
 import '../widgets/page_scaffold.dart';
 import '../widgets/input_card.dart';
 import '../widgets/result_tile.dart';
@@ -106,8 +107,36 @@ class _RingDoffScreenState extends State<RingDoffScreen> {
   @override
   void initState() {
     super.initState();
+    final saved = SavedInputs.read('ring_doff');
+    _calcMode = savedChoice(saved['calcMode'],
+        const ['Auto from count', 'Manual parameters'], _calcMode);
+    _yarnCount = savedText(saved['yarnCount'], _yarnCount);
+    _spindleSpeed = savedText(saved['spindleSpeed'], _spindleSpeed);
+    _tpi = savedText(saved['tpi'], _tpi);
+    _ringBobbinWeight = savedText(saved['bobbinWeight'], _ringBobbinWeight);
+    _rovingPackageWeight =
+        savedText(saved['rovingWeight'], _rovingPackageWeight);
+    _ringCupDiameter = savedText(saved['cupDiameter'], _ringCupDiameter);
+    _frameSpindles = savedText(saved['frameSpindles'], _frameSpindles);
+    _shiftLength = savedText(saved['shiftLength'], _shiftLength);
+    _speedCtrl.text = _spindleSpeed;
+    _tpiCtrl.text = _tpi;
+    _bobbinCtrl.text = _ringBobbinWeight;
+    _rovingCtrl.text = _rovingPackageWeight;
     _calculate();
   }
+
+  Map<String, dynamic> _inputsToSave() => {
+        'calcMode': _calcMode,
+        'yarnCount': _yarnCount,
+        'spindleSpeed': _spindleSpeed,
+        'tpi': _tpi,
+        'bobbinWeight': _ringBobbinWeight,
+        'rovingWeight': _rovingPackageWeight,
+        'cupDiameter': _ringCupDiameter,
+        'frameSpindles': _frameSpindles,
+        'shiftLength': _shiftLength,
+      };
 
   @override
   void dispose() {
@@ -307,6 +336,8 @@ class _RingDoffScreenState extends State<RingDoffScreen> {
       subtitle:
           'Ring doff time, roving packages consumed per day/shift/doff, OPS and yarn production',
       onGeneratePdfReport: _buildPdfReport,
+      saveKey: 'ring_doff',
+      inputsToSave: _inputsToSave,
       child: ResponsiveRow(
         breakpoint: 900,
         crossAxisAlignment: CrossAxisAlignment.start,
