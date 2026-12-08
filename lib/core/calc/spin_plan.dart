@@ -256,7 +256,7 @@ Outcome<SpinPlan> calculateSpinPlan(SpinPlanInputs i) {
   ]);
   if (error != null) return Outcome.invalid(error);
 
-  final warnings = <String>[if (i.workingHours != 24) non24HourWarning];
+  final warnings = <String>[];
   double speedOf(Dept d, double standard) => i.speeds[d] ?? standard;
   double drawingSpeed(Dept d, double cap) {
     final s = speedOf(d, cap);
@@ -327,20 +327,20 @@ Outcome<SpinPlan> calculateSpinPlan(SpinPlanInputs i) {
   double capacity(Dept d, Quality q) {
     final s = speed[d]!;
     return switch (d) {
-      Dept.breaker || Dept.finisher => drawingBagsPerMachine(
+      Dept.breaker || Dept.finisher => drawingBagsPerMachine(hours: i.workingHours, 
           grainsPerYd: sliverGrainsPerYd[q]!,
           speed: s,
           efficiency: i.drawingEffPct / 100,
           bagLbs: i.bagWeightLbs),
-      Dept.simplex => simplexBagsPerMachine(
+      Dept.simplex => simplexBagsPerMachine(hours: i.workingHours, 
           flyerRpm: s,
           tpi: rovingTpi[q]!,
           efficiency: i.simplexEffPct / 100,
           hank: rovingHank[q]!,
           bagLbs: i.bagWeightLbs),
-      Dept.comber => comberBagsPerMachine(
+      Dept.comber => comberBagsPerMachine(hours: i.workingHours, 
           nips: s, noilPct: i.noilPct, bagLbs: i.bagWeightLbs),
-      Dept.lapFormer => lapBagsPerMachine(speed: s, bagLbs: i.bagWeightLbs),
+      Dept.lapFormer => lapBagsPerMachine(hours: i.workingHours, speed: s, bagLbs: i.bagWeightLbs),
       Dept.cards => s * (i.cardEffPct / 100) * i.workingHours / bagKg,
       Dept.blowRoom => s * (i.blowRoomEffPct / 100) * i.workingHours / bagKg,
       Dept.ring || Dept.winder => throw StateError('planned in spindles'),

@@ -168,9 +168,7 @@ Map<Dept, double> backwardFlow(double ringBags, Quality quality,
 // ----------------------------- Machine formulas ----------------------------
 // The "/100" of plan.md's per-machine formulas is the 100 lb bag, so it follows
 // [bagLbs]; otherwise capacity and required bags would be in different units.
-// The 24 h day is literal in plan.md and does NOT follow working hours.
-
-const _minutesPerDay = 60 * 24;
+// plan.md writes 60*24; the mill's [hours] replace the 24 (owner's decision).
 
 double actualCount(double count, Application application) =>
     application == Application.warp ? count + 0.5 : count - 0.2;
@@ -202,24 +200,32 @@ double simplexBagsPerMachine(
         required double tpi,
         required double efficiency,
         required double hank,
+        required double hours,
         required double bagLbs}) =>
-    flyerRpm / tpi / 36 / 840 * _minutesPerDay * efficiency / hank *
+    flyerRpm / tpi / 36 / 840 * 60 * hours * efficiency / hank *
     simplexSpindlesPerMachine / bagLbs;
 
 double drawingBagsPerMachine(
         {required double grainsPerYd,
         required double speed,
         required double efficiency,
+        required double hours,
         required double bagLbs}) =>
-    _minutesPerDay * 1.0936 / 840 / (8.33 / grainsPerYd) / bagLbs * speed * efficiency;
+    60 * hours * 1.0936 / 840 / (8.33 / grainsPerYd) / bagLbs * speed * efficiency;
 
 double comberBagsPerMachine(
-        {required double nips, required double noilPct, required double bagLbs}) =>
-    _minutesPerDay * combEfficiency * combFeedMm / 1000 / 1.05 * lapGrains / 7000 *
+        {required double nips,
+        required double noilPct,
+        required double hours,
+        required double bagLbs}) =>
+    60 * hours * combEfficiency * combFeedMm / 1000 / 1.05 * lapGrains / 7000 *
     nips * 8 / bagLbs * (100 - noilPct) / 100;
 
-double lapBagsPerMachine({required double speed, required double bagLbs}) =>
-    _minutesPerDay * 1.0936 * lapGrains / 7000 * lapEfficiency * speed / bagLbs;
+double lapBagsPerMachine(
+        {required double speed,
+        required double hours,
+        required double bagLbs}) =>
+    60 * hours * 1.0936 * lapGrains / 7000 * lapEfficiency * speed / bagLbs;
 
 // --------------------------------- Balancing -------------------------------
 
@@ -259,7 +265,3 @@ String? firstError(Iterable<String?> checks) {
   }
   return null;
 }
-
-const non24HourWarning =
-    'Simplex, drawing, comber and lap former capacities assume 24 h/day '
-    '(literal in plan.md). Below 24 working hours these machines are understated.';

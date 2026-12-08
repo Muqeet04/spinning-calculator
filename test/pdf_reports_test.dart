@@ -538,8 +538,7 @@ void main() {
       'Spindles/Frame (Ring): 1200',
       'Working hours/day: 20',
       'Narrow (55 kg/hr)',
-      'Total Bags Required: 200',
-      'Warning: Simplex, drawing'
+      'Total Bags Required: 200'
     ]);
   });
 

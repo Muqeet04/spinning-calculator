@@ -82,6 +82,7 @@ Inputs: Target yarn count (Ne), Spinning route (Carded ring / Combed ring defaul
 7. Blow room line design: Blend (Single blend / Two blends), Waste margin %. Required kg/hr = total card bags*bag weight*0.4536/working hours; Card kg/day; Blow room kg/day = card kg/(1-margin); throughput = required/(1-margin); lines = ROUNDUP(throughput/1000), min 1 (two blends: min 2); beating points = lines*2.5; 1 foreign particle separator per line.
 8. Carding: Capacity/card kg/hr; Cards required, Run output per card.
 9. Summary table: Department | Required (machines) | Required Bags | Actual Bags | Difference, for total bags, ring frames, ring spindles, autocone spindles, simplex (flyers), finisher, comber, lap former, breaker, cards, blow room lines (beating points).
+In the simplex, drawing, comber and lap former formulas above, the 24 means working hours/day.
 "Reducing speed" mode installs whole machines and shows the lower run speed so actual equals required; "Decimal machines" keeps full speed with 2-decimal machine counts.
 
 ### 10. Spin Plan (auto-balance)

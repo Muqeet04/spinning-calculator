@@ -107,7 +107,7 @@ void main() {
       expect(at36.rows[0].loads[Dept.comber]!.setSpeed, 500);
     });
 
-    test('the /100 follows bag weight; 24 h does not follow working hours', () {
+    test('the /100 follows bag weight; capacity follows working hours', () {
       final heavy =
           _mills(const NewMillsInputs(rows: _seedRows, bagWeightLbs: 200));
       expect(heavy.rows[0].loads[Dept.simplex]!.bagsPerMachine,
@@ -115,9 +115,12 @@ void main() {
       final short =
           _mills(const NewMillsInputs(rows: _seedRows, workingHours: 12));
       expect(short.rows[0].loads[Dept.simplex]!.bagsPerMachine,
-          closeTo(58.63, 0.01));
+          closeTo(58.63 / 2, 0.01));
+      for (final d in [Dept.finisher, Dept.comber, Dept.lapFormer, Dept.breaker]) {
+        expect(short.rows[0].loads[d]!.bagsPerMachine,
+            closeTo(combed.loads[d]!.bagsPerMachine / 2, 1e-9));
+      }
       expect(short.rows[0].bagsPerFrame, closeTo(combed.bagsPerFrame / 2, 1e-9));
-      expect(short.warnings, contains(non24HourWarning));
     });
 
     test('manual OPS implies its spindle speed', () {

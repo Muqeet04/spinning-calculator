@@ -198,7 +198,7 @@ Outcome<NewMillsPlan> calculateNewMills(NewMillsInputs i) {
   if (error != null) return Outcome.invalid(error);
 
   final mode = i.decimalMachines ? BalanceMode.decimalMachines : BalanceMode.reduceSpeed;
-  final warnings = <String>[if (i.workingHours != 24) non24HourWarning];
+  final warnings = <String>[];
   final rows = <NewMillsRowResult>[];
 
   for (final (n, r) in i.rows.indexed) {
@@ -253,7 +253,7 @@ Outcome<NewMillsPlan> calculateNewMills(NewMillsInputs i) {
 
     DeptLoad drawing(Dept d, double speed) => load(
         d,
-        drawingBagsPerMachine(
+        drawingBagsPerMachine(hours: i.workingHours, 
             grainsPerYd: sliverGrainsPerYd[q]!,
             speed: speed,
             efficiency: drawingEfficiency,
@@ -289,7 +289,7 @@ Outcome<NewMillsPlan> calculateNewMills(NewMillsInputs i) {
       loads: {
         Dept.simplex: load(
             Dept.simplex,
-            simplexBagsPerMachine(
+            simplexBagsPerMachine(hours: i.workingHours, 
                 flyerRpm: flyer,
                 tpi: rovingTpi[q]!,
                 efficiency: simplexEfficiency[q]!,
@@ -300,12 +300,12 @@ Outcome<NewMillsPlan> calculateNewMills(NewMillsInputs i) {
         if (q == Quality.combed) ...{
           Dept.comber: load(
               Dept.comber,
-              comberBagsPerMachine(
+              comberBagsPerMachine(hours: i.workingHours, 
                   nips: nips, noilPct: i.noilPct, bagLbs: i.bagWeightLbs),
               nips),
           Dept.lapFormer: load(
               Dept.lapFormer,
-              lapBagsPerMachine(speed: lapSpeed, bagLbs: i.bagWeightLbs),
+              lapBagsPerMachine(hours: i.workingHours, speed: lapSpeed, bagLbs: i.bagWeightLbs),
               lapSpeed),
         },
         Dept.breaker: drawing(Dept.breaker, breakerMaxSpeed),
