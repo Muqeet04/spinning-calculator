@@ -307,7 +307,7 @@ void main() {
         );
         await tester.runAsync(
           () => precacheImage(
-            const AssetImage('assets/images/logo.png'),
+            const AssetImage('assets/images/mm_logo.png'),
             key.currentContext!,
           ),
         );
