@@ -1,36 +1,36 @@
 import 'package:flutter/material.dart';
 
-/// Clean Minimalist Corporate Palette
+/// Mill-ledger palette: warm paper, ink, indigo actions, orange for results.
 class SpinColors {
-  // Deep Royal Blue Brand Dominance
-  static const royalBlue = Color(0xFF1D4ED8);
-  static const royalNavy = Color(0xFF0F172A);
-  static const slateLight = Color(0xFF1E293B);
+  // Indigo actions, ink text
+  static const royalBlue = Color(0xFF2740D6);
+  static const royalNavy = Color(0xFF16181D);
+  static const slateLight = Color(0xFF2B2E35);
 
-  // Rich Emerald Accent & Highlights
-  static const emerald = Color(0xFF059669);
-  static const emeraldLight = Color(0xFF10B981);
-  static const emeraldGlow = Color(0xFFECFDF5);
+  // Signal orange accent (names kept so existing widgets pick it up)
+  static const emerald = Color(0xFFC2410C);
+  static const emeraldLight = Color(0xFFEA580C);
+  static const emeraldGlow = Color(0xFFFDEBDD);
 
   // Backgrounds: Crisp clean whites & cool greys
-  static const pageBg = Color(0xFFF8FAFC);
-  static const coolGreyBg = Color(0xFFF1F5F9);
+  static const pageBg = Color(0xFFF5F3EE);
+  static const coolGreyBg = Color(0xFFEEEBE3);
   static const cardWhite = Colors.white;
 
   // Text & Borders
-  static const textPrimary = Color(0xFF0F172A);
-  static const textSecondary = Color(0xFF64748B);
-  static const borderLight = Color(0xFFE2E8F0);
-  static const borderFocus = Color(0xFF1D4ED8);
+  static const textPrimary = Color(0xFF16181D);
+  static const textSecondary = Color(0xFF5B6068);
+  static const borderLight = Color(0xFFDDD9CF);
+  static const borderFocus = Color(0xFF2740D6);
 
   // Status & Utility
   static const errorRed = Color(0xFFEF4444);
-  static const successGreen = Color(0xFF059669);
+  static const successGreen = Color(0xFF1F7A4D);
 
   // Aliases for compatibility
   static const navyDark = royalNavy;
   static const navyLight = royalBlue;
-  static const amber = emerald; // Upgraded secondary accent to Rich Emerald
+  static const amber = emerald; // secondary accent
   static const lavenderBg = pageBg;
   static const lavenderLight = coolGreyBg;
   static const textNavy = textPrimary;
