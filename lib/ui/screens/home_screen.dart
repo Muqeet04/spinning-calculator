@@ -86,25 +86,11 @@ class HomeScreen extends StatelessWidget {
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Container(
+                  Image.asset(
+                    'assets/images/mm_logo.png',
                     width: 44,
                     height: 44,
-                    alignment: Alignment.center,
-                    decoration: const BoxDecoration(
-                      gradient: LinearGradient(
-                        colors: [SpinColors.royalBlue, SpinColors.emerald],
-                      ),
-                      shape: BoxShape.circle,
-                    ),
-                    child: const FittedBox(
-                      child: Text(
-                        'MM',
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontWeight: FontWeight.w900,
-                        ),
-                      ),
-                    ),
+                    semanticLabel: 'MM logo',
                   ),
                   const SizedBox(width: 12),
                   const Expanded(
@@ -155,11 +141,11 @@ class HomeScreen extends StatelessWidget {
                 spacing: 6,
                 crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
-                  Icon(Icons.check_circle, color: SpinColors.emerald, size: 18),
+                  Icon(Icons.check_circle, color: SpinColors.successGreen, size: 18),
                   Text(
                     'Active & Offline',
                     style: TextStyle(
-                      color: SpinColors.emerald,
+                      color: SpinColors.successGreen,
                       fontWeight: FontWeight.w700,
                     ),
                   ),

@@ -42,7 +42,7 @@ class ResultTile extends StatelessWidget {
           Text(
             (value == null || value!.isEmpty) ? '-' : value!,
             style: TextStyle(
-              color: highlight ? const Color(0xFF065F46) : SpinColors.textPrimary,
+              color: highlight ? const Color(0xFF7C2D12) : SpinColors.textPrimary,
               fontSize: 22,
               fontWeight: FontWeight.w800,
               letterSpacing: -0.5,
