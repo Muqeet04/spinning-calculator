@@ -31,6 +31,19 @@ class PageScaffold extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Modules are opened with go(), so there is nothing to pop: send Android
+    // back to home instead of closing the app. Home itself still exits.
+    final isHome = title == 'MM spinning calculator' || title == 'Spin Logic';
+    return PopScope(
+      canPop: isHome,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) context.go('/');
+      },
+      child: _buildScaffold(context),
+    );
+  }
+
+  Widget _buildScaffold(BuildContext context) {
     return Scaffold(
       backgroundColor: SpinColors.pageBg,
       body: Stack(
