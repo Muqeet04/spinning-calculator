@@ -88,14 +88,14 @@ class PageScaffold extends StatelessWidget {
     }
     final isHome = title == 'MM spinning calculator' || title == 'Spin Logic';
     return Material(
-      color: SpinColors.royalNavy,
+      color: SpinColors.pageBg,
       child: SafeArea(
         bottom: false,
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
           decoration: const BoxDecoration(
             border: Border(
-              bottom: BorderSide(color: SpinColors.emerald, width: 2.5),
+              bottom: BorderSide(color: SpinColors.borderLight, width: 1),
             ),
           ),
           child: Row(
@@ -105,12 +105,12 @@ class PageScaffold extends StatelessWidget {
                   tooltip: 'Back to Menu',
                   style: IconButton.styleFrom(minimumSize: const Size(48, 48)),
                   onPressed: () => context.go('/'),
-                  icon: const Icon(Icons.arrow_back, color: Colors.white),
+                  icon: const Icon(Icons.arrow_back, color: SpinColors.textPrimary),
                 ),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 8),
                 child: Image.asset(
-                  'assets/images/logo.png',
+                  'assets/images/mm_logo.png',
                   width: 32,
                   height: 32,
                 ),
@@ -121,7 +121,7 @@ class PageScaffold extends StatelessWidget {
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
-                    color: Colors.white,
+                    color: SpinColors.textPrimary,
                     fontSize: 18,
                     fontWeight: FontWeight.w700,
                   ),
@@ -131,7 +131,7 @@ class PageScaffold extends StatelessWidget {
                 PopupMenuButton<String>(
                   tooltip: 'Actions',
                   style: IconButton.styleFrom(minimumSize: const Size(48, 48)),
-                  icon: const Icon(Icons.more_vert, color: Colors.white),
+                  icon: const Icon(Icons.more_vert, color: SpinColors.textPrimary),
                   onSelected: (action) {
                     switch (action) {
                       case 'data':
@@ -163,9 +163,9 @@ class PageScaffold extends StatelessWidget {
     final isHome = title == 'MM spinning calculator' || title == 'Spin Logic';
     return Container(
       decoration: const BoxDecoration(
-        color: SpinColors.royalNavy,
+        color: SpinColors.pageBg,
         border: Border(
-          bottom: BorderSide(color: SpinColors.emerald, width: 2.5),
+          bottom: BorderSide(color: SpinColors.borderLight, width: 1),
         ),
       ),
       padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
@@ -194,21 +194,21 @@ class PageScaffold extends StatelessWidget {
                         vertical: 8,
                       ),
                       decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.12),
+                        color: SpinColors.cardWhite,
                         borderRadius: BorderRadius.circular(8),
                         border: Border.all(
-                          color: Colors.white.withValues(alpha: 0.2),
+                          color: SpinColors.borderLight,
                         ),
                       ),
                       child: const Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Icon(Icons.arrow_back, color: Colors.white, size: 16),
+                          Icon(Icons.arrow_back, color: SpinColors.textPrimary, size: 16),
                           SizedBox(width: 8),
                           Text(
                             'Back to Menu',
                             style: TextStyle(
-                              color: Colors.white,
+                              color: SpinColors.textPrimary,
                               fontWeight: FontWeight.bold,
                               fontSize: 13,
                             ),
@@ -224,7 +224,7 @@ class PageScaffold extends StatelessWidget {
                     if (_canSave) ...[
                       _buildActionButton(
                         label: 'Save data',
-                        bg: SpinColors.emerald,
+                        bg: SpinColors.royalBlue,
                         text: Colors.white,
                         icon: Icons.save_outlined,
                         onTap: () => _handleSaveData(context),
@@ -235,17 +235,18 @@ class PageScaffold extends StatelessWidget {
                       _buildActionButton(
                         label: 'Print',
                         bg: Colors.transparent,
-                        text: Colors.white,
+                        text: SpinColors.textPrimary,
                         icon: Icons.print_outlined,
-                        border: Colors.white.withValues(alpha: 0.35),
+                        border: SpinColors.textSecondary,
                         onTap: () => _handlePrint(context),
                       ),
                       const SizedBox(width: 8),
                       _buildActionButton(
                         label: 'Save PDF',
-                        bg: SpinColors.royalBlue,
-                        text: Colors.white,
+                        bg: Colors.transparent,
+                        text: SpinColors.textPrimary,
                         icon: Icons.picture_as_pdf_outlined,
+                        border: SpinColors.textSecondary,
                         onTap: () => _handleSavePdf(context),
                       ),
                     ],
@@ -259,12 +260,12 @@ class PageScaffold extends StatelessWidget {
                 child: Column(
                   children: [
                     Image.asset(
-                      'assets/images/logo.png',
+                      'assets/images/mm_logo.png',
                       height: 110,
                       errorBuilder: (context, error, stackTrace) => const Icon(
                         Icons.hexagon_outlined,
                         size: 70,
-                        color: SpinColors.emerald,
+                        color: SpinColors.textPrimary,
                       ),
                     ),
                     const SizedBox(height: 14),
@@ -272,7 +273,7 @@ class PageScaffold extends StatelessWidget {
                       title,
                       textAlign: TextAlign.center,
                       style: const TextStyle(
-                        color: Colors.white,
+                        color: SpinColors.textPrimary,
                         fontSize: 32,
                         fontWeight: FontWeight.w800,
                         letterSpacing: -0.5,
@@ -283,8 +284,8 @@ class PageScaffold extends StatelessWidget {
                       Text(
                         subtitle!,
                         textAlign: TextAlign.center,
-                        style: TextStyle(
-                          color: Colors.white.withValues(alpha: 0.75),
+                        style: const TextStyle(
+                          color: SpinColors.textSecondary,
                           fontSize: 14,
                           fontWeight: FontWeight.w400,
                         ),
@@ -300,7 +301,7 @@ class PageScaffold extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
                   Image.asset(
-                    'assets/images/logo.png',
+                    'assets/images/mm_logo.png',
                     height: 38,
                     errorBuilder: (context, error, stackTrace) => const Icon(
                       Icons.hexagon_outlined,
@@ -316,7 +317,7 @@ class PageScaffold extends StatelessWidget {
                         Text(
                           title,
                           style: const TextStyle(
-                            color: Colors.white,
+                            color: SpinColors.textPrimary,
                             fontSize: 22,
                             fontWeight: FontWeight.bold,
                             letterSpacing: -0.3,
@@ -326,8 +327,8 @@ class PageScaffold extends StatelessWidget {
                           const SizedBox(height: 2),
                           Text(
                             subtitle!,
-                            style: TextStyle(
-                              color: Colors.white.withValues(alpha: 0.75),
+                            style: const TextStyle(
+                              color: SpinColors.textSecondary,
                               fontSize: 13,
                             ),
                           ),

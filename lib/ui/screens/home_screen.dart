@@ -69,6 +69,14 @@ class HomeScreen extends StatelessWidget {
     ),
   ];
 
+  // Indexes into _modules, grouped by what the engineer is trying to do.
+  static const _groups = [
+    ('Plan the mill', [8, 9]),
+    ('Produce', [0, 2, 7]),
+    ('Cost and check', [3, 6]),
+    ('Convert', [1, 4, 5]),
+  ];
+
   @override
   Widget build(BuildContext context) => PageScaffold(
     title: 'MM spinning calculator',
@@ -77,84 +85,6 @@ class HomeScreen extends StatelessWidget {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Container(
-          padding: const EdgeInsets.all(16),
-          decoration: _cardDecoration(),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Image.asset(
-                    'assets/images/mm_logo.png',
-                    width: 44,
-                    height: 44,
-                    semanticLabel: 'MM logo',
-                  ),
-                  const SizedBox(width: 12),
-                  const Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Wrap(
-                          spacing: 6,
-                          crossAxisAlignment: WrapCrossAlignment.center,
-                          children: [
-                            Text(
-                              'Muqeet Mahmood',
-                              style: TextStyle(
-                                fontWeight: FontWeight.w800,
-                                fontSize: 16,
-                              ),
-                            ),
-                            Icon(
-                              Icons.verified,
-                              color: SpinColors.royalBlue,
-                              size: 16,
-                            ),
-                          ],
-                        ),
-                        SizedBox(height: 4),
-                        Text(
-                          'muqeetmahmood8@gmail.com',
-                          style: TextStyle(
-                            color: SpinColors.textSecondary,
-                            fontSize: 13,
-                          ),
-                        ),
-                        SizedBox(height: 4),
-                        Text(
-                          'Lead Engineer & Owner',
-                          style: TextStyle(
-                            color: SpinColors.textSecondary,
-                            fontSize: 13,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 14),
-              const Wrap(
-                spacing: 6,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                children: [
-                  Icon(Icons.check_circle, color: SpinColors.successGreen, size: 18),
-                  Text(
-                    'Active & Offline',
-                    style: TextStyle(
-                      color: SpinColors.successGreen,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 20),
         LayoutBuilder(
           builder: (context, constraints) {
             final scale = MediaQuery.textScalerOf(context).scale(14) / 14;
@@ -162,27 +92,63 @@ class HomeScreen extends StatelessWidget {
                 ? 2
                 : 1;
             final width = (constraints.maxWidth - 18 * (columns - 1)) / columns;
-            return Wrap(
-              spacing: 18,
-              runSpacing: 18,
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                for (final module in _modules)
-                  SizedBox(
-                    width: width,
-                    child: _buildModuleCard(context, module),
+                for (final (name, indexes) in _groups) ...[
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 12),
+                    child: Semantics(
+                      header: true,
+                      child: Text(
+                        name,
+                        style: const TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
                   ),
+                  Wrap(
+                    spacing: 18,
+                    runSpacing: 18,
+                    children: [
+                      for (final i in indexes)
+                        SizedBox(
+                          width: width,
+                          child: _buildModuleCard(context, _modules[i]),
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 28),
+                ],
               ],
             );
           },
         ),
-        const SizedBox(height: 24),
         Container(
           padding: const EdgeInsets.all(16),
           decoration: _cardDecoration(),
-          child: const Text(
-            '© MM spinning calculator • Designed & Engineered by Muqeet Mahmood (muqeetmahmood8@gmail.com)',
-            textAlign: TextAlign.center,
-            style: TextStyle(color: SpinColors.textSecondary, fontSize: 13),
+          child: const Wrap(
+            alignment: WrapAlignment.center,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 8,
+            runSpacing: 6,
+            children: [
+              Icon(Icons.check_circle, color: SpinColors.successGreen, size: 18),
+              Text(
+                'Works offline, inputs stay on this device',
+                style: TextStyle(
+                  color: SpinColors.successGreen,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              Text(
+                '© MM spinning calculator • Designed & engineered by Muqeet Mahmood',
+                textAlign: TextAlign.center,
+                style: TextStyle(color: SpinColors.textSecondary, fontSize: 13),
+              ),
+            ],
           ),
         ),
       ],

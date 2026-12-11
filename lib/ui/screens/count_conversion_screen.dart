@@ -21,7 +21,7 @@ class CountConversionScreen extends StatefulWidget {
 
 class _CountConversionScreenState extends State<CountConversionScreen> {
   // Card 1 state
-  String _card1Input = '';
+  String _card1Input = '30'; // sample value so first view shows results
   String _card1Unit = CountConversion.ne;
   String? _card1Error;
   Map<String, double> _card1Results = {};
